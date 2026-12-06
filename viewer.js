@@ -248,7 +248,8 @@ function createViewer(canvas,resetButton) {
     if (!model) return;
     const cy=Math.cos(yaw), sy=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt);
     const right=[sy,-cy,0], up=[-cy*st,-sy*st,ct], toward=[cy*ct,sy*ct,st];
-    const diameter=Math.hypot(model.w,model.d,model.h);
+    const extra=Math.max(0,...model.parts.map(p=>p.z+p.h-model.h));
+    const diameter=Math.hypot(model.w,model.d,model.h+2*extra);
     const scale=570/diameter;
     const project=point=>[500+scale*dot(point,right),350-scale*dot(point,up)];
     const color=woodColors[model.finish];
