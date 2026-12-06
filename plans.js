@@ -11,6 +11,12 @@ const styles = {
   shoji: { name:'The Shoji', description:'Fine wooden slats, a rounded floating top and gently arched front and rear aprons.', legs:'square', top:'roundedFloating', apron:'arched', base:'slatted', finish:'maple', slatPitch:2.25, dimensions:{width:19,depth:19,height:23} },
   ishi: { name:'The Ishi', description:'An advanced cherry table with two-axis sculpted legs, an asymmetric pebble top and loose-tenon joinery.', legs:'sculpted', top:'pebble', apron:'arched', base:'open', finish:'cherry', inset:3, dimensions:{width:25,depth:21,height:23} }
 };
+Object.assign(styles, {
+  harvest:{name:'The Harvest',description:'A rectangular dining table with substantial legs.',legs:'thick',top:'slab',apron:'plain',base:'open',finish:'oak',inset:2,dimensions:{width:72,depth:36,height:30}},
+  gathering:{name:'The Gathering',description:'A rounded dining table with tapered legs.',legs:'tapered',top:'roundedSlab',apron:'arched',base:'open',finish:'walnut',inset:2,dimensions:{width:60,depth:36,height:30}},
+  banquet:{name:'The Banquet',description:'A long dining table with sculpted legs and loose-tenon joinery.',legs:'sculpted',top:'clipped',apron:'deep',base:'open',finish:'cherry',inset:3,dimensions:{width:84,depth:40,height:30}}
+});
+const diningStyles=['harvest','gathering','banquet'];
 const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
 const variations = {
   legs: {square:'Square', thick:'Block', tapered:'Tapered', sculpted:'Sculpted'},
@@ -21,11 +27,12 @@ const variations = {
 
 function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h }) {
   const spec = styles[style];
-  const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi';
-  const l = sculpted?2.25:legs==='thick'?2.5:legs==='tapered'?2:1.5;
+  const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style);
+  const dining = diningStyles.includes(style);
+  const l = dining ? (legs==='thick'?3.5:3) : sculpted?2.25:legs==='thick'?2.5:legs==='tapered'?2:1.5;
   const t = ['slab','roundedSlab','pebble'].includes(top)?1:.75, lift = ['floating','roundedFloating'].includes(top)?.375:0;
   const a = ['deep','ribbed'].includes(apron)?4:3.5;
-  const inset = pebble?Math.max(spec.inset || 1,3):spec.inset || 1, board = .75, rail = 2.5, shelfTop = 6;
+  const inset = pebble?Math.max(spec.inset || 1,3):spec.inset || 1, board = dining?1.25:.75, rail = 2.5, shelfTop = 6;
   const radius = top.startsWith('rounded')?Math.min(4.5,3*inset-.25):0;
   const arch = apron==='arched'?1:0;
   const archSide = base==='slatted'?0:arch;
@@ -104,6 +111,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   const steps = [
     'Mill the parts to finished size. Use straight, dry stock. Cut the tabletop from a glued-up hardwood panel or furniture-grade plywood of the specified thickness.'
   ];
+  if (dining) steps.push('Dining table prototype: verify apron stiffness, joint strength, seating clearance and resistance to racking for the chosen span and wood before building. Add engineered reinforcement if needed.');
   if (sculpted) steps.push(`Lay out the sculpted leg on both outward-facing faces. Keep the inside corner straight. Mark the transition ${curveHeight} in above the floor. Divide the distance from the transition to the foot into four equal sections. Set the outer-edge setbacks at the five marks to 0, 0.25, 0.875, 1.125 and 0.75 in. Mark two mirrored pairs. Cut one profile on a bandsaw, tape the offcut back in place to support the second cut, then fair the surfaces with a rasp and spokeshave.`);
   if (pebble) {
     const coordinates = Array.from({length:24},(_,i)=>pebblePoint(w,d,i*Math.PI/12)
