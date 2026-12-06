@@ -16,7 +16,7 @@
 <header class="mast"><div class="mast-inner"><a class="brand" href="./" aria-label="Tablecraft Studio home"><span class="logo" aria-hidden="true">▰</span> Tablecraft <span>Studio</span></a><a id="apk" class="install" href="./tablecraft.apk" download hidden>Download Android app ↓</a></div></header>
 <main>
 <section class="intro"><div class="eyebrow">THE WOODWORKING STUDIO</div><h1 id="category-heading">Design your end table.</h1><p>Choose a silhouette, customize the details, and turn your design into a woodworking plan.</p></section>
-<nav aria-label="Table category" style="display:flex;gap:12px;margin:0 0 20px;flex-wrap:wrap"><button type="button" class="primary" id="end-tab" aria-pressed="true">End Tables</button><button type="button" class="secondary" id="dining-tab" aria-pressed="false">Dining Tables</button></nav>
+<nav aria-label="Table category" style="display:flex;gap:12px;margin:0 0 20px;flex-wrap:wrap"><button type="button" class="primary" id="end-tab" aria-pressed="true">End Tables</button><button type="button" class="secondary" id="dining-tab" aria-pressed="false">Dining Tables</button><button type="button" class="secondary" id="desk-tab" aria-pressed="false">Custom Desks</button></nav>
 <div class="workspace">
 <section class="visual" aria-labelledby="preview-heading">
 <div class="scene"><canvas id="render" width="1200" height="840" role="img" tabindex="0" aria-describedby="orbit-instructions" aria-label="Rotatable wooden end table"></canvas><span class="badge"><i></i> 3D PREVIEW</span><button id="picture" class="picture" type="button" aria-label="Save table picture" title="Save table picture">↓</button><span id="orbit-instructions" class="orbit-hint">Drag to rotate<span class="sr-only">. You can also use the arrow keys.</span></span><button id="reset-view" class="reset-view" type="button" title="Reset 3D view" aria-label="Reset 3D view">↺</button></div>
@@ -37,6 +37,9 @@
 <label hidden><input type="radio" name="style" value="harvest" disabled><span><strong>Harvest</strong><small>Classic dining</small></span></label>
 <label hidden><input type="radio" name="style" value="gathering" disabled><span><strong>Gathering</strong><small>Rounded dining</small></span></label>
 <label hidden><input type="radio" name="style" value="banquet" disabled><span><strong>Banquet</strong><small>Advanced dining</small></span></label>
+<label hidden><input type="radio" name="style" value="scribe" disabled><span><strong>Scribe</strong><small>Writing desk</small></span></label>
+<label hidden><input type="radio" name="style" value="studio" disabled><span><strong>Studio</strong><small>Work desk</small></span></label>
+<label hidden><input type="radio" name="style" value="executive" disabled><span><strong>Executive</strong><small>Sculpted desk</small></span></label>
 </div></fieldset>
 <fieldset><legend>Design details</legend><div id="details" class="details"></div></fieldset>
 <fieldset><legend>Wood finish <button type="button" class="shuffle" data-shuffle="finish" aria-label="Shuffle wood finish" title="Shuffle wood finish">⤨</button></legend><div class="finishes">
