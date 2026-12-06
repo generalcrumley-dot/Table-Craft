@@ -16,7 +16,7 @@ function read() {
   return design({
     style:values.get('style'), finish:values.get('finish'),
     legs:values.get('legs'), top:values.get('top'), apron:values.get('apron'), base:values.get('base'),
-    width:Number(values.get('width')), depth:Number(values.get('depth')), height:Number(values.get('height'))
+    width:Number(values.get('width')), depth:Number(values.get('depth')), height:Number(values.get('height')), drawers:values.get('drawers')||'none', keyboard:values.get('keyboard')==='yes'
   });
 }
 function sizeText(model) { return `${model.w} × ${model.d} × ${model.h} in`; }
@@ -172,6 +172,8 @@ function switchCategory(next) {
   const ranges=desk?{width:[36,72,48],depth:[20,36,24],height:[28,32,30]}:dining?{width:[48,96,72],depth:[30,44,36],height:[28,32,30]}:{width:[14,30,20],depth:[14,30,20],height:[15,30,22]};
   for(const [key,[min,max,value]] of Object.entries(ranges)) { const input=form.elements[key]; input.min=min;input.max=max;input.value=value;shuffleFields[key]=Array.from({length:Math.floor((max-min)/2)+1},(_,i)=>min+i*2); }
   shuffleFields.style=allowed;
+  const accessory=document.getElementById('desk-accessories'); accessory.hidden=!desk; accessory.disabled=!desk;
+  form.elements.drawers.value='none'; form.elements.keyboard.value='no';
   const base=form.elements.base;
   for(const option of base.options) option.disabled=(dining||desk) && option.value!=='open';
   shuffleFields.base=(dining||desk)?['open']:Object.keys(variations.base);
