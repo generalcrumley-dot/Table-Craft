@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: tablecraft-apk-${{ github.ref }}
@@ -30,11 +30,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK 35
         uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Prepare Android project with current web assets
         env:
@@ -97,3 +96,14 @@ jobs:
           path: dist/tablecraft.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view tablecraft-latest >/dev/null 2>&1; then
+            gh release upload tablecraft-latest dist/tablecraft.apk --clobber
+          else
+            gh release create tablecraft-latest dist/tablecraft.apk --target "$GITHUB_SHA" --title "Tablecraft Studio Android" --notes "Automatically built Android test APK. Uninstall older versions if their signing keys differ." --latest
+          fi
