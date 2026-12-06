@@ -31,7 +31,7 @@ const variations = {
   base: {open:'Open', shelf:'Solid shelf', stretchers:'Low stretchers', slatted:'Slatted sides + shelf'}
 };
 
-function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h }) {
+function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false }) {
   const spec = styles[style];
   const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style) || deskStyles.includes(style);
   const desk = deskStyles.includes(style);
@@ -113,6 +113,31 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   }
   add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
 
+  const accessories=[];
+  if (desk && (drawers!=='none' || keyboard)) {
+    const front=d-inset-board, back=inset+board, available=front-back;
+    const bottom=legHeight-a, dw=Math.min(12,Math.floor(gapX/3*4)/4), dd=Math.min(16,Math.floor((available-1)*4)/4);
+    const drawerSides=drawers==='both'?['left','right']:drawers==='none'?[]:[drawers];
+    for(const side of drawerSides) {
+      const x=side==='left'?inset+l: w-inset-l-dw, y=front-dd, z=bottom-5;
+      const prefix=side==='left'?'Left drawer':'Right drawer';
+      add(prefix+' cabinet side',[dd,5,.75],'accessory',[[x,y,z,.75,dd,5],[x+dw-.75,y,z,.75,dd,5]]);
+      add(prefix+' cabinet cross rail',[dw-1.5,2,.75],'accessory',[[x+.75,y,z+4.25,dw-1.5,2,.75],[x+.75,front-2,z+4.25,dw-1.5,2,.75]]);
+      const bw=dw-2.5, bx=x+1.25, by=y+.5, bd=dd-1;
+      add(prefix+' box side',[bd,3,.5],'accessory',[[bx,by,z+.5,.5,bd,3],[bx+bw-.5,by,z+.5,.5,bd,3]]);
+      add(prefix+' box end',[bw-1,3,.5],'accessory',[[bx+.5,by,z+.5,bw-1,.5,3],[bx+.5,by+bd-.5,z+.5,bw-1,.5,3]]);
+      add(prefix+' bottom',[bw,bd,.25],'accessory',[[bx,by,z+.25,bw,bd,.25]]);
+      add(prefix+' face',[dw- .25,4,.75],'accessory',[[x+.125,front,z+.25,dw-.25,.75,4]]);
+      accessories.push(prefix+': assemble the cabinet sides and cross rails, fasten securely to the underside of the desk with movement-compatible fasteners, then assemble the drawer box and attach its bottom. Fit a pair of side-mount slides requiring 0.5 in clearance per side; choose a slide length no greater than '+bd+' in and verify manufacturer dimensions before cutting. Attach the face and a pull.');
+    }
+    if(keyboard) {
+      const free=gapX-drawerSides.length*dw, tw=Math.min(26,Math.floor((free-2)*4)/4), td=Math.min(12,available-1);
+      const left=inset+l+(drawerSides.includes('left')?dw:0), x=left+(free-tw)/2, y=front-td, z=bottom-3;
+      add('Keyboard tray',[tw,td,.75],'accessory',[[x,y,z,tw,td,.75]]);
+      add('Keyboard slide mounting cleat',[td,3,.75],'accessory',[[x-1.25,y,z,.75,td,3],[x+tw+.5,y,z,.75,td,3]]);
+      accessories.push('Keyboard tray: mount the two cleats securely below the desk, leaving 0.5 in clearance on each side of the tray for compatible slides. Fit the slides according to their instructions and verify extension, knee clearance and screw lengths. The preview shows the tray closed.');
+    }
+  }
   if (tenons) cuts.push({name:'Hardwood loose tenon',qty:8,dimensions:[1.125,1.25,.25],note:'Fit to routed mortises'});
 
   const steps = [
@@ -140,6 +165,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   steps.push(lift
     ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top over the frame${pebble?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
     : `Center the top over the frame${pebble?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
+  steps.push(...accessories);
   steps.push('Ease exposed edges, sand and finish according to the product directions.');
   return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,arch,archSide,sculpted,pebble,tenons,curveHeight,lift,toe,taperStart,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
     description: finish===spec.finish && Object.keys(variations).every(key=>({legs,top,apron,base})[key]===spec[key])
@@ -206,6 +232,7 @@ function drawing(model, view) {
   if (top) {
     polygon(footprint(model.parts.find(part=>part.group==='top'),model),'#f9fbf7');
     piece(inset,inset,w-2*inset,d-2*inset,'none',true);
+    for (const part of model.parts.filter(p=>p.group==='accessory')) piece(part.x,part.y,part.w,part.d,'none',true);
     for (const px of [inset,w-inset-l]) for (const py of [inset,d-inset-l])
       piece(px,py,l,l,'none',true);
   } else {
@@ -225,7 +252,7 @@ function drawing(model, view) {
       if (group===(side?'apronY':'apronX') || group===(side?'railY':'railX')) return part.index===1;
       if (group===(side?'trimY':'trimX')) return side?part.x>model.w/2:part.y>model.d/2;
       if (group==='slats') return side && part.x>model.w/2;
-      return group==='shelf';
+      return group==='shelf' || group==='accessory';
     });
     for (const part of near) {
       const decorated = ['trimX','trimY','slats'].includes(part.group);
@@ -334,6 +361,7 @@ function blueprintPdf(model) {
   doc.text('FINISHED DIMENSIONS (IN)',324,353);
   let y = 374;
   for (const cut of model.cuts) {
+    if(y>700){doc.addPage();header('CUT LIST CONTINUED');y=146;}
     doc.setDrawColor('#c8d2c6');
     doc.line(left,y-13,right,y-13);
     type(11);
@@ -374,6 +402,7 @@ function blueprintPdf(model) {
   doc.text('Hardware and supplies', left,y+9);
   type(11);
   const materials = [model.tenons?'straight router bit and wood glue':'pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
+  if (model.parts.some(p=>p.group==='accessory')) materials.push('compatible drawer or keyboard slides, mounting screws and drawer pulls as applicable');
   if (model.tenons && model.base!=='open') materials.push('pocket-hole screws for the lower frame');
   if (model.shelf || model.base==='slatted' || ['banded','ribbed'].includes(model.apron)) materials.push('wood glue');
   if (model.base==='slatted') materials.push('centered dowels for side slats');
