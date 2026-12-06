@@ -164,25 +164,26 @@ function switchCategory(next) {
   if(next===category) return;
   categoryStates[category]=Object.fromEntries(new FormData(form));
   category=next;
-  const dining=next==='dining';
-  const allowed=Object.keys(styles).filter(key=>diningStyles.includes(key)===dining);
+  const dining=next==='dining', desk=next==='desk';
+  const allowed=desk?deskStyles:dining?diningStyles:Object.keys(styles).filter(key=>!diningStyles.includes(key)&&!deskStyles.includes(key));
   for(const input of form.querySelectorAll('input[name=style]')) {
     input.disabled=!allowed.includes(input.value); input.closest('label').hidden=input.disabled;
   }
-  const ranges=dining?{width:[48,96,72],depth:[30,44,36],height:[28,32,30]}:{width:[14,30,20],depth:[14,30,20],height:[15,30,22]};
+  const ranges=desk?{width:[36,72,48],depth:[20,36,24],height:[28,32,30]}:dining?{width:[48,96,72],depth:[30,44,36],height:[28,32,30]}:{width:[14,30,20],depth:[14,30,20],height:[15,30,22]};
   for(const [key,[min,max,value]] of Object.entries(ranges)) { const input=form.elements[key]; input.min=min;input.max=max;input.value=value;shuffleFields[key]=Array.from({length:Math.floor((max-min)/2)+1},(_,i)=>min+i*2); }
   shuffleFields.style=allowed;
   const base=form.elements.base;
-  for(const option of base.options) option.disabled=dining && option.value!=='open';
-  shuffleFields.base=dining?['open']:Object.keys(variations.base);
+  for(const option of base.options) option.disabled=(dining||desk) && option.value!=='open';
+  shuffleFields.base=(dining||desk)?['open']:Object.keys(variations.base);
   form.elements.style.value=allowed[0];applyPreset();
   if(categoryStates[next]) for(const [key,value] of Object.entries(categoryStates[next])) form.elements[key].value=value;
-  for(const [id,active] of [['end-tab',!dining],['dining-tab',dining]]) {const button=document.getElementById(id);button.className=active?'primary':'secondary';button.setAttribute('aria-pressed',String(active));}
-  document.getElementById('category-heading').textContent=dining?'Design your dining table.':'Design your end table.';
+  for(const [id,active] of [['end-tab',!dining&&!desk],['dining-tab',dining],['desk-tab',desk]]) {const button=document.getElementById(id);button.className=active?'primary':'secondary';button.setAttribute('aria-pressed',String(active));}
+  document.getElementById('category-heading').textContent=desk?'Design your custom desk.':dining?'Design your dining table.':'Design your end table.';
   update();
 }
 document.getElementById('end-tab').addEventListener('click',()=>switchCategory('end'));
 document.getElementById('dining-tab').addEventListener('click',()=>switchCategory('dining'));
-shuffleFields.style=Object.keys(styles).filter(key=>!diningStyles.includes(key));
+document.getElementById('desk-tab').addEventListener('click',()=>switchCategory('desk'));
+shuffleFields.style=Object.keys(styles).filter(key=>!diningStyles.includes(key)&&!deskStyles.includes(key));
 applyPreset();
 refresh();
