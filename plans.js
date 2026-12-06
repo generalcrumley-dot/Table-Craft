@@ -31,7 +31,7 @@ const variations = {
   base: {open:'Open', shelf:'Solid shelf', stretchers:'Low stretchers', slatted:'Slatted sides + shelf'}
 };
 
-function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false, rearShelf=true }) {
+function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false, rearShelf='cubby' }) {
   const spec = styles[style];
   const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style) || deskStyles.includes(style);
   const desk = deskStyles.includes(style);
@@ -114,16 +114,44 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
 
   const accessories=[];
-  if (desk && rearShelf) {
-    const sw=w-2*inset-4, sd=8, st=.75, sh=15;
-    const sx=(w-sw)/2, sy=4, bays=sw>=44?4:3;
-    const clear=(sw-(bays+1)*st)/bays;
-    const uprights=Array.from({length:bays+1},(_,i)=>sx+i*(clear+st));
-    add('Hutch upright',[sh,sd,st],'rearShelf',uprights.map(x=>[x,sy,h,st,sd,sh]));
-    add('Hutch top',[sw,sd,st],'rearShelf',[[sx,sy,h+sh,sw,sd,st]]);
-    add('Hutch cubby shelf',[clear,sd,st],'rearShelf',uprights.slice(0,-1).map(x=>[x+st,sy,h+7,clear,sd,st]));
-    add('Hutch back panel',[sw,sh,.25],'rearShelf',[[sx,sy-.25,h,sw,.25,sh]]);
-    accessories.push('Rear desktop hutch: cut the uprights and individual cubby shelves. Lay out the intermediate shelves 7 in above the desktop. Assemble the '+bays+' equal bays using glued dowels or suitable cabinet joinery, checking square. Attach the top and the 1/4 in plywood back panel to resist racking. Secure the hutch to the desktop with movement-compatible fasteners; verify stability, anchorage and load capacity before use. The hutch adds 15.75 in to the desktop height.');
+  if (desk && rearShelf && rearShelf!=='no') {
+    const sw=w-2*inset-4, sd=8, st=.75, sx=(w-sw)/2, sy=4;
+    const mode=rearShelf===true||rearShelf==='yes'?'cubby':rearShelf;
+    const shelf=(name,x,z,width)=>add(name,[width,sd,st],'rearShelf',[[x,sy,h+z,width,sd,st]]);
+    const upright=(name,x,height)=>add(name,[height,sd,st],'rearShelf',[[x,sy,h,st,sd,height]]);
+    const back=(height)=>add('Hutch plywood back',[sw,height,.25],'rearShelf',[[sx,sy-.25,h,sw,.25,height]]);
+    if(mode==='riser') {
+      [sx,sx+(sw-st)/2,sx+sw-st].forEach(x=>upright('Riser support',x,5));
+      shelf('Riser top',sx,5,sw); back(5);
+    } else if(mode==='open') {
+      const sh=15;
+      [sx,sx+(sw-st)/2,sx+sw-st].forEach(x=>upright('Open shelf upright',x,sh));
+      const clear=(sw-3*st)/2;
+      [sx+st,sx+(sw+st)/2].forEach(x=>shelf('Open intermediate shelf',x,7,clear));
+      shelf('Open hutch top',sx,sh,sw); back(sh);
+    } else if(mode==='asymmetric') {
+      const sh=15, split=sx+Math.round(sw*.38*4)/4;
+      [sx,split,sx+sw-st].forEach(x=>upright('Asymmetric upright',x,sh));
+      const left=split-sx-st,right=sx+sw-st-split-st;
+      [4.5,9.5].forEach(z=>shelf('Small organizer shelf',sx+st,z,left));
+      shelf('Wide organizer shelf',split+st,7,right);
+      shelf('Asymmetric hutch top',sx,sh,sw); back(sh);
+    } else if(mode==='stepped') {
+      const split=sx+Math.round(sw*.5*4)/4;
+      upright('Low end upright',sx,7); upright('Center upright',split,15); upright('Tall end upright',sx+sw-st,15);
+      shelf('Low shelf',sx,7,split-sx);
+      shelf('Tall intermediate shelf',split+st,7,sx+sw-st-split-st);
+      shelf('Tall top',split,15,sx+sw-split);
+      add('Low plywood back',[split-sx,7,.25],'rearShelf',[[sx,sy-.25,h,split-sx,.25,7]]);
+      add('Tall plywood back',[sx+sw-split,15,.25],'rearShelf',[[split,sy-.25,h,sx+sw-split,.25,15]]);
+    } else {
+      const sh=15,bays=sw>=44?4:3,clear=(sw-(bays+1)*st)/bays;
+      const uprights=Array.from({length:bays+1},(_,i)=>sx+i*(clear+st));
+      uprights.forEach(x=>upright('Cubby upright',x,sh));
+      uprights.slice(0,-1).forEach(x=>shelf('Cubby intermediate shelf',x+st,7,clear));
+      shelf('Cubby hutch top',sx,sh,sw); back(sh);
+    }
+    accessories.push('Rear desktop shelving ('+mode+'): use the cut list and model to lay out the uprights and shelves. Assemble with suitable cabinet joinery, checking square. Attach the plywood back to resist racking. Secure the unit to the desktop with movement-compatible fasteners; verify anchorage, stability and load capacity before use.');
   }
   if (desk && (drawers!=='none' || keyboard)) {
     const front=d-inset-board, back=inset+board, available=front-back;
