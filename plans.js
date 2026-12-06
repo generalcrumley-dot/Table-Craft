@@ -6,7 +6,9 @@ const styles = {
   timber: { name:'The Timber', description:'Thick legs, a slab top and a deep apron.', legs:'thick', top:'slab', apron:'deep', base:'open', finish:'oak' },
   deco: { name:'The Deco', description:'Clipped corners and a banded apron.', legs:'thick', top:'clipped', apron:'banded', base:'stretchers', finish:'walnut' },
   lantern: { name:'The Lantern', description:'Open slatted sides frame a low shelf.', legs:'square', top:'floating', apron:'plain', base:'slatted', finish:'maple' },
-  atelier: { name:'The Atelier', description:'Tapered legs, a floating top and ribbed aprons.', legs:'tapered', top:'floating', apron:'ribbed', base:'open', finish:'walnut' }
+  atelier: { name:'The Atelier', description:'Tapered legs, a floating top and ribbed aprons.', legs:'tapered', top:'floating', apron:'ribbed', base:'open', finish:'walnut' },
+  chabudai: { name:'The Chabudai', description:'A Japanese-inspired floor table with a wide slab and low block legs.', legs:'thick', top:'slab', apron:'plain', base:'open', finish:'ash', inset:1.75, dimensions:{width:28,depth:20,height:15} },
+  shoji: { name:'The Shoji', description:'Closely spaced wooden slats frame a low shelf beneath a floating top.', legs:'square', top:'floating', apron:'plain', base:'slatted', finish:'maple', slatPitch:2.25, dimensions:{width:19,depth:19,height:23} }
 };
 const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
 const variations = {
@@ -21,7 +23,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   const l = legs==='thick'?2.5:legs==='tapered'?2:1.5;
   const t = top==='slab'?1:.75, lift = top==='floating'?.375:0;
   const a = ['deep','ribbed'].includes(apron)?4:3.5;
-  const inset = 1, board = .75, rail = 2.5, shelfTop = 6;
+  const inset = spec.inset || 1, board = .75, rail = 2.5, shelfTop = 6;
   const clip = top==='clipped'?1.5:0;
   const taperStart = legs==='tapered'?10:0, toe = 1;
   const shelf = ['shelf','slatted'].includes(base);
@@ -52,7 +54,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     add('Side stretcher',[gapY,rail,board],'railY',
       [inset+l-board,w-inset-l].map(x=>[x,inset+l,shelfTop-board-rail,board,gapY,rail]));
   }
-  const slatCount = Math.max(3,Math.floor(gapY/3));
+  const slatCount = Math.max(3,Math.floor(gapY/(spec.slatPitch || 3)));
   const slatSpacing = (gapY-slatCount*board)/(slatCount+1);
   if (base==='slatted') {
     const slatHeight = legHeight-a-(shelfTop-board);
@@ -104,8 +106,8 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     +(shelf?' Dry-fit the shelf before attaching the top. Lower it onto the front and rear rails and glue it in place. In a slatted frame, the side stretchers and slats sit outside the shelf.':''));
   if (apron==='banded' || apron==='ribbed') steps.push('Glue the '+(apron==='banded'?'bands':'ribs')+' to the outward apron faces, 0.5 in above the apron bottoms. '+(apron==='ribbed'?'Space them evenly with equal gaps at both ends, using the separate front/rear and side quantities.':'Keep each band flush with the ends of its apron.'));
   steps.push(lift
-    ? 'Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top with a 1 in overhang. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.'
-    : 'Center the top with a 1 in overhang. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.');
+    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top with a ${inset} in overhang. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
+    : `Center the top with a ${inset} in overhang. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
   steps.push('Ease exposed edges, sand and finish according to the product directions.');
   return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,lift,toe,taperStart,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
     description: finish===spec.finish && Object.keys(variations).every(key=>({legs,top,apron,base})[key]===spec[key])

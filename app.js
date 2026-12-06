@@ -98,6 +98,7 @@ for (const [name,options] of Object.entries(variations)) {
 function applyPreset() {
   const preset = styles[form.elements.style.value];
   for (const key of [...Object.keys(variations),'finish']) form.elements[key].value=preset[key];
+  for (const [key,value] of Object.entries(preset.dimensions || {})) form.elements[key].value=value;
 }
 function update() {
   invalidatePlan();
@@ -110,7 +111,7 @@ form.addEventListener('input', event => {
 const shuffleFields = {
   style:Object.keys(styles), finish:Object.keys(finishes),
   ...Object.fromEntries(Object.entries(variations).map(([key,options])=>[key,Object.keys(options)])),
-  width:[16,18,20,22,24,26,28], depth:[14,16,18,20,22,24,26], height:[18,20,22,24,26,28,30]
+  width:[16,18,20,22,24,26,28], depth:[14,16,18,20,22,24,26], height:[15,18,20,22,24,26,28,30]
 };
 function shuffleField(name, previous=form.elements[name].value) {
   const choices = shuffleFields[name].map(String).filter(value=>value!==String(previous));
