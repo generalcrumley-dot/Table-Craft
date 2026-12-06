@@ -115,14 +115,15 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
 
   const accessories=[];
   if (desk && rearShelf) {
-    const sw=w-2*inset-4, sd=8, sh=5, st=.75;
-    const sx=(w-sw)/2, sy=4;
-    add('Rear shelf top',[sw,sd,st],'rearShelf',[[sx,sy,h+sh,sw,sd,st]]);
-    const supports=[sx,sx+(sw-st)/2,sx+sw-st];
-    add('Rear shelf support',[sd,sh,st],'rearShelf',supports.map(x=>[x,sy,h,st,sd,sh]));
-    const railLength=(sw-3*st)/2;
-    add('Rear shelf back rail',[railLength,2,st],'rearShelf',[[sx+st,sy,h+sh-2,railLength,st,2],[sx+(sw+st)/2,sy,h+sh-2,railLength,st,2]]);
-    accessories.push('Rear shelf: assemble the 8 in deep shelf with three 5 in high supports and a back rail. Fit the two back rail pieces between the supports. Predrill and secure the shelf to the desktop with fasteners compatible with wood movement. Check the actual monitor footprint and load, shelf stiffness and stability before use. The shelf adds 5.75 in to the desktop height.');
+    const sw=w-2*inset-4, sd=8, st=.75, sh=15;
+    const sx=(w-sw)/2, sy=4, bays=sw>=44?4:3;
+    const clear=(sw-(bays+1)*st)/bays;
+    const uprights=Array.from({length:bays+1},(_,i)=>sx+i*(clear+st));
+    add('Hutch upright',[sh,sd,st],'rearShelf',uprights.map(x=>[x,sy,h,st,sd,sh]));
+    add('Hutch top',[sw,sd,st],'rearShelf',[[sx,sy,h+sh,sw,sd,st]]);
+    add('Hutch cubby shelf',[clear,sd,st],'rearShelf',uprights.slice(0,-1).map(x=>[x+st,sy,h+7,clear,sd,st]));
+    add('Hutch back panel',[sw,sh,.25],'rearShelf',[[sx,sy-.25,h,sw,.25,sh]]);
+    accessories.push('Rear desktop hutch: cut the uprights and individual cubby shelves. Lay out the intermediate shelves 7 in above the desktop. Assemble the '+bays+' equal bays using glued dowels or suitable cabinet joinery, checking square. Attach the top and the 1/4 in plywood back panel to resist racking. Secure the hutch to the desktop with movement-compatible fasteners; verify stability, anchorage and load capacity before use. The hutch adds 15.75 in to the desktop height.');
   }
   if (desk && (drawers!=='none' || keyboard)) {
     const front=d-inset-board, back=inset+board, available=front-back;
@@ -228,7 +229,7 @@ function apronCurve(part, model) {
 function drawing(model, view) {
   const {w,d,h,t,l,inset} = model;
   const top = view === 'Top', side = view === 'Side';
-  const extra=model.parts.some(p=>p.group==='rearShelf')?5.75:0;
+  const extra=Math.max(0,...model.parts.map(p=>p.z+p.h-h));
   const width = side ? d : w, height = top ? d : h+extra;
   const scale = Math.min(128 / width, 100 / height);
   const x = (190-width*scale)/2, y = 31 + (100-height*scale)/2;
