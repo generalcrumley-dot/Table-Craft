@@ -31,7 +31,7 @@ const variations = {
   base: {open:'Open', shelf:'Solid shelf', stretchers:'Low stretchers', slatted:'Slatted sides + shelf'}
 };
 
-function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false }) {
+function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false, rearShelf=true }) {
   const spec = styles[style];
   const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style) || deskStyles.includes(style);
   const desk = deskStyles.includes(style);
@@ -114,6 +114,16 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
 
   const accessories=[];
+  if (desk && rearShelf) {
+    const sw=w-2*inset-4, sd=8, sh=5, st=.75;
+    const sx=(w-sw)/2, sy=4;
+    add('Rear shelf top',[sw,sd,st],'rearShelf',[[sx,sy,h+sh,sw,sd,st]]);
+    const supports=[sx,sx+(sw-st)/2,sx+sw-st];
+    add('Rear shelf support',[sd,sh,st],'rearShelf',supports.map(x=>[x,sy,h,st,sd,sh]));
+    const railLength=(sw-3*st)/2;
+    add('Rear shelf back rail',[railLength,2,st],'rearShelf',[[sx+st,sy,h+sh-2,railLength,st,2],[sx+(sw+st)/2,sy,h+sh-2,railLength,st,2]]);
+    accessories.push('Rear shelf: assemble the 8 in deep shelf with three 5 in high supports and a back rail. Fit the two back rail pieces between the supports. Predrill and secure the shelf to the desktop with fasteners compatible with wood movement. Check the actual monitor footprint and load, shelf stiffness and stability before use. The shelf adds 5.75 in to the desktop height.');
+  }
   if (desk && (drawers!=='none' || keyboard)) {
     const front=d-inset-board, back=inset+board, available=front-back;
     const bottom=legHeight-a, dw=Math.min(12,Math.floor(gapX/3*4)/4), dd=Math.min(16,Math.floor((available-1)*4)/4);
@@ -218,7 +228,8 @@ function apronCurve(part, model) {
 function drawing(model, view) {
   const {w,d,h,t,l,inset} = model;
   const top = view === 'Top', side = view === 'Side';
-  const width = side ? d : w, height = top ? d : h;
+  const extra=model.parts.some(p=>p.group==='rearShelf')?5.75:0;
+  const width = side ? d : w, height = top ? d : h+extra;
   const scale = Math.min(128 / width, 100 / height);
   const x = (190-width*scale)/2, y = 31 + (100-height*scale)/2;
   const items = [];
@@ -226,13 +237,13 @@ function drawing(model, view) {
     items.push({ type:'rect', x,y,w,h,fill,dash });
   const line = (x,y,x2,y2) => items.push({ type:'line', x,y,x2,y2 });
   const label = (x,y,text,center = true) => items.push({ type:'label', x,y,text,center });
-  const piece = (px,py,pw,ph,fill,dash) => rect(x+px*scale,y+py*scale,pw*scale,ph*scale,fill,dash);
-  const polygon = (points,fill) => items.push({type:'polygon', points:points.map(([px,py])=>[x+px*scale,y+py*scale]),fill});
+  const piece = (px,py,pw,ph,fill,dash) => rect(x+px*scale,y+(py+(top?0:extra))*scale,pw*scale,ph*scale,fill,dash);
+  const polygon = (points,fill) => items.push({type:'polygon', points:points.map(([px,py])=>[x+px*scale,y+(py+(top?0:extra))*scale]),fill});
   label(12,17,view.toUpperCase(),false);
   if (top) {
     polygon(footprint(model.parts.find(part=>part.group==='top'),model),'#f9fbf7');
     piece(inset,inset,w-2*inset,d-2*inset,'none',true);
-    for (const part of model.parts.filter(p=>p.group==='accessory')) piece(part.x,part.y,part.w,part.d,'none',true);
+    for (const part of model.parts.filter(p=>['accessory','rearShelf'].includes(p.group))) piece(part.x,part.y,part.w,part.d,'none',true);
     for (const px of [inset,w-inset-l]) for (const py of [inset,d-inset-l])
       piece(px,py,l,l,'none',true);
   } else {
@@ -252,7 +263,7 @@ function drawing(model, view) {
       if (group===(side?'apronY':'apronX') || group===(side?'railY':'railX')) return part.index===1;
       if (group===(side?'trimY':'trimX')) return side?part.x>model.w/2:part.y>model.d/2;
       if (group==='slats') return side && part.x>model.w/2;
-      return group==='shelf' || group==='accessory';
+      return group==='shelf' || group==='accessory' || group==='rearShelf';
     });
     for (const part of near) {
       const decorated = ['trimX','trimY','slats'].includes(part.group);
