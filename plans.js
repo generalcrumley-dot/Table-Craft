@@ -1,0 +1,310 @@
+'use strict';
+
+const styles = {
+  foundry: { name:'The Foundry', description:'A straight apron and open base.', legs:'square', top:'square', apron:'plain', base:'open', finish:'oak' },
+  ledge: { name:'The Ledge', description:'A low shelf for books and everyday essentials.', legs:'square', top:'square', apron:'plain', base:'shelf', finish:'oak' },
+  timber: { name:'The Timber', description:'Thick legs, a slab top and a deep apron.', legs:'thick', top:'slab', apron:'deep', base:'open', finish:'oak' },
+  deco: { name:'The Deco', description:'Clipped corners and a banded apron.', legs:'thick', top:'clipped', apron:'banded', base:'stretchers', finish:'walnut' },
+  lantern: { name:'The Lantern', description:'Open slatted sides frame a low shelf.', legs:'square', top:'floating', apron:'plain', base:'slatted', finish:'maple' },
+  atelier: { name:'The Atelier', description:'Tapered legs, a floating top and ribbed aprons.', legs:'tapered', top:'floating', apron:'ribbed', base:'open', finish:'walnut' }
+};
+const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
+const variations = {
+  legs: {square:'Square', thick:'Block', tapered:'Tapered'},
+  top: {square:'Straight edge', slab:'Thick slab', clipped:'Clipped corners', floating:'Floating reveal'},
+  apron: {plain:'Plain', deep:'Deep', banded:'Banded', ribbed:'Ribbed'},
+  base: {open:'Open', shelf:'Solid shelf', stretchers:'Low stretchers', slatted:'Slatted sides + shelf'}
+};
+
+function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h }) {
+  const spec = styles[style];
+  const l = legs==='thick'?2.5:legs==='tapered'?2:1.5;
+  const t = top==='slab'?1:.75, lift = top==='floating'?.375:0;
+  const a = ['deep','ribbed'].includes(apron)?4:3.5;
+  const inset = 1, board = .75, rail = 2.5, shelfTop = 6;
+  const clip = top==='clipped'?1.5:0;
+  const taperStart = legs==='tapered'?10:0, toe = 1;
+  const shelf = ['shelf','slatted'].includes(base);
+  const sideRails = ['stretchers','slatted'].includes(base);
+  const gapX = w-2*(inset+l), gapY = d-2*(inset+l);
+  const legHeight = h-t-lift;
+  const shelfY = inset+l-board, shelfDepth = gapY+2*board;
+  const parts = [], cuts = [];
+  const add = (name, dimensions, group, boxes, note='') => {
+    cuts.push({ name, qty:boxes.length, dimensions, note });
+    parts.push(...boxes.map(([x,y,z,w,d,h],index) => ({ x,y,z,w,d,h, name, group,index })));
+  };
+  add('Leg', [legHeight,l,l], 'legs', [inset,w-inset-l].flatMap(x =>
+    [inset,d-inset-l].map(y => [x,y,0,l,l,legHeight])),
+    taperStart?'1 in square foot; taper at 10 in':'');
+  add('Front / rear apron', [gapX,a,board], 'apronX', [inset,d-inset-board].map(y =>
+    [inset+l,y,legHeight-a,gapX,board,a]));
+  add('Side apron', [gapY,a,board], 'apronY', [inset,w-inset-board].map(x =>
+    [x,inset+l,legHeight-a,board,gapY,a]));
+  if (shelf || sideRails) {
+    add(shelf?'Shelf rail':'Front / rear stretcher',[gapX,rail,board],'railX',
+      [shelfY,d-shelfY-board].map(y=>[inset+l,y,shelfTop-board-rail,gapX,board,rail]));
+  }
+  if (shelf) {
+    add('Plywood shelf',[gapX,shelfDepth,board],'shelf',[[inset+l,shelfY,shelfTop-board,gapX,shelfDepth,board]]);
+  }
+  if (sideRails) {
+    add('Side stretcher',[gapY,rail,board],'railY',
+      [inset+l-board,w-inset-l].map(x=>[x,inset+l,shelfTop-board-rail,board,gapY,rail]));
+  }
+  const slatCount = Math.max(3,Math.floor(gapY/3));
+  const slatSpacing = (gapY-slatCount*board)/(slatCount+1);
+  if (base==='slatted') {
+    const slatHeight = legHeight-a-(shelfTop-board);
+    // The upper and lower side rails share the inner edge of the legs at the slats.
+    for (const part of parts.filter(p=>p.group==='apronY')) part.x = part.index?w-inset-l:inset+l-board;
+    add('Side slat',[slatHeight,board,board],'slats',[inset+l-board,w-inset-l].flatMap(x=>
+      Array.from({length:slatCount},(_,i)=>[x,inset+l+slatSpacing+i*(slatSpacing+board),shelfTop-board,board,board,slatHeight])),
+      slatCount+' per side');
+  }
+  if (apron==='banded' || apron==='ribbed') {
+    const faceHeight = apron==='banded'?.5:2.5;
+    const z = legHeight-a+.5, thickness = .25;
+    const frontY = d-inset, sideX = base==='slatted'?w-inset-l+board:w-inset;
+    const rearY = inset-thickness, farX = (base==='slatted'?inset+l-board:inset)-thickness;
+    if (apron==='banded') {
+      add('Long apron band',[gapX,faceHeight,thickness],'trimX',
+        [rearY,frontY].map(y=>[inset+l,y,z,gapX,thickness,faceHeight]));
+      add('Side apron band',[gapY,faceHeight,thickness],'trimY',
+        [farX,sideX].map(x=>[x,inset+l,z,thickness,gapY,faceHeight]));
+    } else {
+      const rib = .5;
+      const positions = length => {
+        const count = Math.max(4,Math.floor(length/1.5));
+        const space = (length-count*rib)/(count+1);
+        return Array.from({length:count},(_,i)=>space+i*(space+rib));
+      };
+      add('Apron rib',[faceHeight,rib,thickness],'trimX',[rearY,frontY].flatMap(y=>
+        positions(gapX).map(x=>[inset+l+x,y,z,rib,thickness,faceHeight])));
+      add('Side apron rib',[faceHeight,rib,thickness],'trimY',[farX,sideX].flatMap(x=>
+        positions(gapY).map(y=>[x,inset+l+y,z,thickness,rib,faceHeight])));
+    }
+  }
+  if (lift) {
+    add('Reveal spacer',[l,l,lift],'spacer',[inset,w-inset-l].flatMap(x=>
+      [inset,d-inset-l].map(y=>[x,y,legHeight,l,l,lift])));
+  }
+  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],clip?'Clip all corners 1.5 × 1.5 in':'');
+
+  const steps = [
+    'Mill the parts to finished size. Use straight, dry stock. Cut the tabletop from a glued-up hardwood panel or furniture-grade plywood of the specified thickness.'
+  ];
+  if (taperStart) steps.push('Mark 10 in above the floor on each leg. On the two outward-facing sides, taper from that mark to leave a 1 x 1 in foot. Keep both inward-facing sides straight and mark the legs as mirrored pairs before cutting.');
+  if (clip) steps.push('Mark 1.5 in from each corner along both edges of the top, then cut between those marks to make four 45-degree clips.');
+  steps.push('Drill two pocket holes at each apron end on the inside face. Follow your jig settings for 0.75 in stock. Keep apron tops flush with leg tops and apron outer faces flush with leg outer faces.'
+    +(base==='slatted'?' Set the SIDE aprons inward instead: their inner faces must align with the inner edges of the legs and side stretchers.':''));
+  if (base==='slatted') steps.push('Make each slatted side as a subassembly. Attach '+slatCount+' slats evenly between its lower stretcher and upper apron using glue and centered dowels, then pocket-screw the rails to the legs. Use a scrap spacer to keep the gaps even.');
+  steps.push('Assemble the four-sided frame with pocket screws and clamp it on a flat surface. Check that both diagonals match and that all four feet sit flat.');
+  if (shelf || sideRails) steps.push('Set lower rail tops 5.25 in above the floor. Each rail’s inward-facing edge aligns with the inward-facing leg edges. Pocket-screw rails between legs.'
+    +(shelf?' Dry-fit the shelf before attaching the top. Lower it onto the front and rear rails and glue it in place. In a slatted frame, the side stretchers and slats sit outside the shelf.':''));
+  if (apron==='banded' || apron==='ribbed') steps.push('Glue the '+(apron==='banded'?'bands':'ribs')+' to the outward apron faces, 0.5 in above the apron bottoms. '+(apron==='ribbed'?'Space them evenly with equal gaps at both ends, using the separate front/rear and side quantities.':'Keep each band flush with the ends of its apron.'));
+  steps.push(lift
+    ? 'Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top with a 1 in overhang. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.'
+    : 'Center the top with a 1 in overhang. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.');
+  steps.push('Ease exposed edges, sand and finish according to the product directions.');
+  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,lift,toe,taperStart,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
+    description: finish===spec.finish && Object.keys(variations).every(key=>({legs,top,apron,base})[key]===spec[key])
+      ?spec.description:[variations.legs[legs]+' legs',variations.top[top],variations.base[base]].join(' · ') };
+}
+
+function footprint(part, model) {
+  const {x,y,w,d,group} = part;
+  const c = group==='top'?model.clip:0;
+  return c?[[x+c,y],[x+w-c,y],[x+w,y+c],[x+w,y+d-c],[x+w-c,y+d],[x+c,y+d],[x,y+d-c],[x,y+c]]
+    :[[x,y],[x+w,y],[x+w,y+d],[x,y+d]];
+}
+
+function drawing(model, view) {
+  const {w,d,h,t,l,inset} = model;
+  const top = view === 'Top', side = view === 'Side';
+  const width = side ? d : w, height = top ? d : h;
+  const scale = Math.min(128 / width, 100 / height);
+  const x = (190-width*scale)/2, y = 31 + (100-height*scale)/2;
+  const items = [];
+  const rect = (x,y,w,h,fill = '#dce7dc', dash = false) =>
+    items.push({ type:'rect', x,y,w,h,fill,dash });
+  const line = (x,y,x2,y2) => items.push({ type:'line', x,y,x2,y2 });
+  const label = (x,y,text,center = true) => items.push({ type:'label', x,y,text,center });
+  const piece = (px,py,pw,ph,fill,dash) => rect(x+px*scale,y+py*scale,pw*scale,ph*scale,fill,dash);
+  const polygon = (points,fill) => items.push({type:'polygon', points:points.map(([px,py])=>[x+px*scale,y+py*scale]),fill});
+  label(12,17,view.toUpperCase(),false);
+  if (top) {
+    polygon(footprint(model.parts.find(part=>part.group==='top'),model),'#f9fbf7');
+    piece(inset,inset,w-2*inset,d-2*inset,'none',true);
+    for (const px of [inset,w-inset-l]) for (const py of [inset,d-inset-l])
+      piece(px,py,l,l,'none',true);
+  } else {
+    for (const [index,px] of [inset,width-inset-l].entries()) {
+      const foot = index===0?px+l-model.toe:px;
+      if (model.taperStart) polygon([[px,t+model.lift],[px+l,t+model.lift],[px+l,h-model.taperStart],
+        [foot+model.toe,h],[foot,h],[px,h-model.taperStart]],'#dce7dc');
+      else piece(px,t+model.lift,l,model.legHeight);
+      if (model.lift) piece(px,t,l,model.lift);
+    }
+    const near = model.parts.filter(part => {
+      const group = part.group;
+      if (group===(side?'apronY':'apronX') || group===(side?'railY':'railX')) return part.index===1;
+      if (group===(side?'trimY':'trimX')) return side?part.x>model.w/2:part.y>model.d/2;
+      if (group==='slats') return side && part.x>model.w/2;
+      return group==='shelf';
+    });
+    for (const part of near) {
+      const decorated = ['trimX','trimY','slats'].includes(part.group);
+      piece(side?part.y:part.x,h-part.z-part.h,side?part.d:part.w,part.h,decorated?'#bad0bc':undefined);
+    }
+    piece(0,0,width,t,'#c8dac9');
+  }
+  const right = x + width*scale, bottom = y + height*scale;
+  const horizontal = bottom+10, vertical = right+9;
+  line(x,bottom+2,x,horizontal+3);
+  line(right,bottom+2,right,horizontal+3);
+  line(x,horizontal,right,horizontal);
+  label((x+right)/2,horizontal+11,`${width} in`);
+  line(right+2,y,vertical+3,y);
+  line(right+2,bottom,vertical+3,bottom);
+  line(vertical,y,vertical,bottom);
+  label(vertical+3,(y+bottom)/2+3,`${height} in`,false);
+  return items;
+}
+
+function svgDrawing(items, view) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 200 158');
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label',`${view} view with dimensions in inches`);
+  for (const item of items) {
+    const {type,x,y,w,h,x2,y2,fill,dash,text,center} = item;
+    const node = document.createElementNS(svg.namespaceURI, type === 'label' ? 'text' : type);
+    const attrs = type === 'polygon'
+      ? {points:item.points.map(point=>point.join(',')).join(' '),fill,stroke:'#435b4c','stroke-width':.8}
+      : type === 'rect'
+      ? {x,y,width:w,height:h,fill,stroke:'#435b4c','stroke-width':.8}
+      : type === 'line'
+        ? {x1:x,y1:y,x2,y2,stroke:'#657a68','stroke-width':.7}
+        : {x,y,fill:'#304739','font-size':8,'text-anchor':center?'middle':'start'};
+    if (dash) attrs['stroke-dasharray'] = '2 2';
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+    if (type === 'label') node.textContent = text;
+    svg.append(node);
+  }
+  return svg;
+}
+
+function blueprintPdf(model) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'pt', format:'letter', compress:true });
+  const left = 40, right = 572;
+  doc.setProperties({ title: `${model.name} woodworking plan`, creator:'Tablecraft Studio' });
+  function type(size, bold = false) {
+    doc.setFont('helvetica',bold?'bold':'normal');
+    doc.setFontSize(size);
+    doc.setTextColor('#304337');
+  }
+  function header(subtitle) {
+    type(10,true);
+    doc.text('TABLECRAFT STUDIO / ' + subtitle,left,45);
+    type(29);
+    doc.text(model.name,left,82);
+    type(11);
+    doc.text(`${model.w} W x ${model.d} D x ${model.h} H in  |  ${finishes[model.finish]} finish`,left,104);
+    doc.setDrawColor('#c8d2c6');
+    doc.line(left,117,right,117);
+  }
+  header('DIMENSIONS & CUT LIST');
+  ['Front','Side','Top'].forEach((view,index) => {
+    const scale = .88, ox = left+index*178, oy = 129;
+    doc.setFillColor('#eef2ec');
+    doc.roundedRect(ox,oy,174,141,5,5,'F');
+    for (const item of drawing(model,view)) {
+      const x = ox+item.x*scale, y = oy+item.y*scale;
+      doc.setDrawColor('#435b4c');
+      doc.setLineWidth(.6);
+      doc.setLineDashPattern(item.dash?[1.6,1.6]:[],0);
+      if (item.type === 'polygon') {
+        const [[startX,startY],...rest] = item.points;
+        let px=startX, py=startY;
+        const lines = rest.map(([nx,ny])=>{
+          const delta=[(nx-px)*scale,(ny-py)*scale];
+          px=nx; py=ny;
+          return delta;
+        });
+        doc.setFillColor(item.fill);
+        doc.lines(lines,ox+startX*scale,oy+startY*scale,[1,1],'FD',true);
+      } else if (item.type === 'rect') {
+        if (item.fill !== 'none') doc.setFillColor(item.fill);
+        doc.rect(x,y,item.w*scale,item.h*scale,item.fill==='none'?'S':'FD');
+      } else if (item.type === 'line') doc.line(x,y,ox+item.x2*scale,oy+item.y2*scale);
+      else {
+        type(7.5,!item.center);
+        doc.text(item.text,x,y,{align:item.center?'center':'left'});
+      }
+    }
+  });
+  doc.setLineDashPattern([],0);
+  type(10);
+  doc.text('Dashed lines show hidden parts. Use the written dimensions for cutting.',left,290);
+  type(17,true);
+  doc.text('Cut list',left,327);
+  type(10,true);
+  doc.text('PART',left,353);
+  doc.text('QTY',260,353);
+  doc.text('FINISHED DIMENSIONS (IN)',324,353);
+  let y = 374;
+  for (const cut of model.cuts) {
+    doc.setDrawColor('#c8d2c6');
+    doc.line(left,y-13,right,y-13);
+    type(11);
+    doc.text(cut.name,left,y);
+    doc.text(String(cut.qty),260,y);
+    doc.text(cut.dimensions.join(' x '),324,y);
+    if (cut.note) {
+      type(8);
+      doc.text(cut.note.replace('×','x'),424,y);
+    }
+    y+=23;
+  }
+  type(10);
+  doc.text(doc.splitTextToSize('Orient apron and rail dimensions as length x height x thickness. All dimensions are actual finished sizes. The tabletop is listed as width x depth x thickness.',532),left,y+10);
+  doc.addPage();
+  header('ASSEMBLY');
+  y = 146;
+  for (const [index,step] of model.steps.entries()) {
+    type(11);
+    const lines = doc.splitTextToSize(step,500);
+    if (y+lines.length*13>724) {
+      doc.addPage();
+      header('ASSEMBLY CONTINUED');
+      y=146;
+    }
+    type(11,true);
+    doc.text(String(index+1).padStart(2,'0'),left,y);
+    type(11);
+    doc.text(lines,left+28,y);
+    y += lines.length*13+17;
+  }
+  if (y > 680) {
+    doc.addPage();
+    header('ASSEMBLY CONTINUED');
+    y=146;
+  }
+  type(13,true);
+  doc.text('Hardware and supplies', left,y+9);
+  type(11);
+  const materials = ['Pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
+  if (model.shelf || model.base==='slatted' || ['banded','ribbed'].includes(model.apron)) materials.push('wood glue');
+  if (model.base==='slatted') materials.push('centered dowels for side slats');
+  type(11);
+  doc.text(doc.splitTextToSize(materials.join(', ')+'.',532),left,y+29);
+  const pages = doc.getNumberOfPages();
+  for (let page=1;page<=pages;page++) {
+    doc.setPage(page);
+    type(9);
+    doc.text(`${page} / ${pages}`,right,752,{align:'right'});
+  }
+  return doc.output('arraybuffer');
+}

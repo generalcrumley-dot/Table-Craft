@@ -1,0 +1,160 @@
+'use strict';
+
+const form = document.querySelector('#settings');
+const canvas = document.querySelector('#render');
+const status = document.querySelector('#status');
+const plan = document.querySelector('#plan');
+const viewer = createViewer(canvas,document.querySelector('#reset-view'));
+const native = window.AndroidFiles;
+let current;
+let planned;
+
+function read() {
+  const values = new FormData(form);
+  return design({
+    style:values.get('style'), finish:values.get('finish'),
+    legs:values.get('legs'), top:values.get('top'), apron:values.get('apron'), base:values.get('base'),
+    width:Number(values.get('width')), depth:Number(values.get('depth')), height:Number(values.get('height'))
+  });
+}
+function sizeText(model) { return `${model.w} × ${model.d} × ${model.h} in`; }
+function refresh() {
+  current = read();
+  viewer.setModel(current);
+  document.querySelector('#preview-heading').textContent = current.name;
+  document.querySelector('#description').textContent = current.description;
+  document.querySelector('#size').textContent = sizeText(current);
+  canvas.setAttribute('aria-label',`${current.name} in ${finishes[current.finish]}, ${sizeText(current)}`);
+}
+function invalidatePlan() {
+  plan.hidden = true;
+  planned = null;
+}
+function showPlan() {
+  planned = current;
+  document.querySelector('#plan-title').textContent = current.name;
+  document.querySelector('#plan-size').textContent = `${sizeText(current)} · ${finishes[current.finish]} finish`;
+  document.querySelector('#drawings').replaceChildren(...['Front','Side','Top'].map(view=>svgDrawing(drawing(current,view),view)));
+  document.querySelector('#cuts').replaceChildren(...current.cuts.map(cut => {
+    const row = document.createElement('tr');
+    for (const value of [cut.name,cut.qty,cut.dimensions.join(' × ')+(cut.note?' · '+cut.note:'')]) row.insertCell().textContent=value;
+    return row;
+  }));
+  document.querySelector('#steps').replaceChildren(...current.steps.map(step => {
+    const li = document.createElement('li');
+    li.textContent=step;
+    return li;
+  }));
+  plan.hidden = false;
+  plan.focus({preventScroll:true});
+  plan.scrollIntoView({behavior:'smooth',block:'start'});
+  status.textContent='Blueprint ready.';
+}
+function download(name,mime,data) {
+  if (native) {
+    const reader = new FileReader();
+    reader.onload = () => native.save(name,mime,reader.result.split(',')[1]);
+    reader.onerror = () => { status.textContent='The file could not be prepared.'; };
+    reader.readAsDataURL(data);
+    return;
+  }
+  const url = URL.createObjectURL(data);
+  saveLink(name,url);
+  // Safari can start consuming the Blob after the download click returns.
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function saveLink(name,url) {
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+const detailLabels = {legs:'Legs', top:'Tabletop', apron:'Apron', base:'Lower frame'};
+for (const [name,options] of Object.entries(variations)) {
+  const field = document.createElement('div');
+  const heading = document.createElement('div');
+  heading.className='control-label';
+  const label = document.createElement('label');
+  label.htmlFor=name;
+  label.textContent=detailLabels[name];
+  const button = document.createElement('button');
+  button.type='button';
+  button.className='shuffle';
+  button.dataset.shuffle=name;
+  button.textContent='⤨';
+  button.title='Shuffle '+detailLabels[name].toLowerCase();
+  button.setAttribute('aria-label',button.title);
+  const select = document.createElement('select');
+  select.id=name;
+  select.name=name;
+  for (const [value,text] of Object.entries(options)) select.add(new Option(text,value));
+  heading.append(label,button);
+  field.append(heading,select);
+  document.querySelector('#details').append(field);
+}
+
+function applyPreset() {
+  const preset = styles[form.elements.style.value];
+  for (const key of [...Object.keys(variations),'finish']) form.elements[key].value=preset[key];
+}
+function update() {
+  invalidatePlan();
+  if (form.matches(':valid')) refresh();
+}
+form.addEventListener('input', event => {
+  if (event.target.name==='style') applyPreset();
+  update();
+});
+const shuffleFields = {
+  style:Object.keys(styles), finish:Object.keys(finishes),
+  ...Object.fromEntries(Object.entries(variations).map(([key,options])=>[key,Object.keys(options)])),
+  width:[16,18,20,22,24,26,28], depth:[14,16,18,20,22,24,26], height:[18,20,22,24,26,28,30]
+};
+function shuffleField(name, previous=form.elements[name].value) {
+  const choices = shuffleFields[name].map(String).filter(value=>value!==String(previous));
+  form.elements[name].value=choices[Math.floor(Math.random()*choices.length)];
+}
+form.addEventListener('click',event=>{
+  const button = event.target.closest('[data-shuffle], #shuffle-all');
+  if (!button) return;
+  const name = button.dataset.shuffle;
+  if (name) {
+    shuffleField(name);
+    if (name==='style') applyPreset();
+    status.textContent=button.getAttribute('aria-label')+' applied.';
+  } else {
+    const previous = new FormData(form);
+    for (const key of Object.keys(shuffleFields)) shuffleField(key,previous.get(key));
+    status.textContent='All design elements shuffled.';
+  }
+  update();
+});
+form.addEventListener('submit',event => {
+  event.preventDefault();
+  refresh();
+  if ((event.submitter || document.activeElement)?.id === 'blueprint') showPlan();
+  else status.textContent='Table picture generated.';
+});
+document.querySelector('#picture').addEventListener('click',()=> {
+  if (!form.reportValidity()) return;
+  const name = `tablecraft-${current.style}-${current.finish}.png`;
+  viewer.draw();
+  if (!native) {
+    saveLink(name,canvas.toDataURL('image/png'));
+    return;
+  }
+  canvas.toBlob(blob=>{ if (blob) download(name,'image/png',blob); },'image/png');
+});
+document.querySelector('#save').addEventListener('click',()=>{
+  if (!planned) return;
+  const {style,w,d,h} = planned;
+  download(`tablecraft-${style}-${w}x${d}x${h}.pdf`,'application/pdf',new Blob([blueprintPdf(planned)],{type:'application/pdf'}));
+});
+if (!native && location.protocol.startsWith('http')) {
+  document.querySelector('#apk').hidden=false;
+  document.querySelector('#source').hidden=false;
+}
+applyPreset();
+refresh();

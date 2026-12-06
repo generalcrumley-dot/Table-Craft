@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5ef">
+<title>Tablecraft Studio</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="jspdf.min.js"></script>
+<script defer src="plans.js"></script>
+<script defer src="viewer.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="mast"><div class="mast-inner"><a class="brand" href="./" aria-label="Tablecraft Studio home"><span class="logo" aria-hidden="true">▰</span> Tablecraft <span>Studio</span></a><a id="apk" class="install" href="./tablecraft.apk" download hidden>Download Android app ↓</a></div></header>
+<main>
+<section class="intro"><div class="eyebrow">THE WOODWORKING STUDIO</div><h1>Design your end table.</h1><p>Choose a silhouette, customize the details, and turn your design into a woodworking plan.</p></section>
+<div class="workspace">
+<section class="visual" aria-labelledby="preview-heading">
+<div class="scene"><canvas id="render" width="1200" height="840" role="img" tabindex="0" aria-describedby="orbit-instructions" aria-label="Rotatable wooden end table"></canvas><span class="badge"><i></i> 3D PREVIEW</span><button id="picture" class="picture" type="button" aria-label="Save table picture" title="Save table picture">↓</button><span id="orbit-instructions" class="orbit-hint">Drag to rotate<span class="sr-only">. You can also use the arrow keys.</span></span><button id="reset-view" class="reset-view" type="button" title="Reset 3D view" aria-label="Reset 3D view">↺</button></div>
+<div class="caption"><div><h2 id="preview-heading">The Foundry</h2><p id="description"></p></div><span id="size" class="size"></span></div>
+</section>
+<form class="settings" id="settings">
+<div class="settings-head"><h2>Make it yours</h2><button type="button" id="shuffle-all" class="shuffle-all">Shuffle all <span aria-hidden="true">⤨</span></button></div>
+<fieldset><legend>Table style <button type="button" class="shuffle" data-shuffle="style" aria-label="Shuffle table style" title="Shuffle table style">⤨</button></legend><div class="styles">
+<label><input type="radio" name="style" value="foundry" checked><span><strong>Foundry</strong><small>Open base</small></span></label>
+<label><input type="radio" name="style" value="ledge"><span><strong>Ledge</strong><small>Lower shelf</small></span></label>
+<label><input type="radio" name="style" value="timber"><span><strong>Timber</strong><small>Thick legs</small></span></label>
+<label><input type="radio" name="style" value="deco"><span><strong>Deco</strong><small>Clipped top</small></span></label>
+<label><input type="radio" name="style" value="lantern"><span><strong>Lantern</strong><small>Slatted sides</small></span></label>
+<label><input type="radio" name="style" value="atelier"><span><strong>Atelier</strong><small>Ribbed frame</small></span></label>
+</div></fieldset>
+<fieldset><legend>Design details</legend><div id="details" class="details"></div></fieldset>
+<fieldset><legend>Wood finish <button type="button" class="shuffle" data-shuffle="finish" aria-label="Shuffle wood finish" title="Shuffle wood finish">⤨</button></legend><div class="finishes">
+<label><input type="radio" name="finish" value="oak" checked><span><i class="oak"></i>Oak</span></label>
+<label><input type="radio" name="finish" value="walnut"><span><i class="walnut"></i>Walnut</span></label>
+<label><input type="radio" name="finish" value="maple"><span><i class="maple"></i>Maple</span></label>
+<label><input type="radio" name="finish" value="cherry"><span><i class="cherry"></i>Cherry</span></label>
+<label><input type="radio" name="finish" value="ash"><span><i class="ash"></i>Ash</span></label>
+</div></fieldset>
+<fieldset><legend>Overall size <small>inches</small></legend><div class="dimensions">
+<div class="dimension"><div class="control-label"><label for="width">Width</label><button type="button" class="shuffle" data-shuffle="width" aria-label="Shuffle width" title="Shuffle width">⤨</button></div><input id="width" type="number" name="width" min="14" max="30" step=".25" value="20" required></div>
+<div class="dimension"><div class="control-label"><label for="depth">Depth</label><button type="button" class="shuffle" data-shuffle="depth" aria-label="Shuffle depth" title="Shuffle depth">⤨</button></div><input id="depth" type="number" name="depth" min="14" max="30" step=".25" value="20" required></div>
+<div class="dimension"><div class="control-label"><label for="height">Height</label><button type="button" class="shuffle" data-shuffle="height" aria-label="Shuffle height" title="Shuffle height">⤨</button></div><input id="height" type="number" name="height" min="18" max="30" step=".25" value="22" required></div>
+</div></fieldset>
+<div class="actions"><button class="secondary" type="submit" id="generate">Generate picture <span aria-hidden="true">↻</span></button><button class="primary" type="submit" id="blueprint">Create blueprint <span aria-hidden="true">→</span></button></div>
+<p class="helper">Includes dimensioned drawings, a cut list and assembly steps.</p>
+</form>
+</div>
+<section id="plan" class="plan" hidden aria-labelledby="plan-title" tabindex="-1">
+<div class="plan-head"><div><div class="eyebrow">WOODWORKING PLAN</div><h2 id="plan-title"></h2><p id="plan-size"></p></div><button id="save" type="button" class="primary">Save PDF <span aria-hidden="true">↓</span></button></div>
+<div id="drawings" class="drawings"></div>
+<h3>Cut list</h3><div class="table-wrap"><table><thead><tr><th>Part</th><th>Qty</th><th>Finished dimensions (in)</th></tr></thead><tbody id="cuts"></tbody></table></div>
+<h3>Assembly</h3><ol id="steps"></ol>
+</section>
+<p id="status" class="sr-only" role="status"></p>
+</main>
+<footer>TABLECRAFT STUDIO <span>Designed to be built.</span><a id="source" href="./tablecraft-source.zip" download hidden>Source project ↓</a></footer>
+</body>
+</html>
