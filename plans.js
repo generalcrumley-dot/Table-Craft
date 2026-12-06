@@ -8,22 +8,24 @@ const styles = {
   lantern: { name:'The Lantern', description:'Open slatted sides frame a low shelf.', legs:'square', top:'floating', apron:'plain', base:'slatted', finish:'maple' },
   atelier: { name:'The Atelier', description:'Tapered legs, a floating top and ribbed aprons.', legs:'tapered', top:'floating', apron:'ribbed', base:'open', finish:'walnut' },
   chabudai: { name:'The Chabudai', description:'A low floor table with a softly rounded ash slab and arched aprons.', legs:'thick', top:'roundedSlab', apron:'arched', base:'open', finish:'ash', inset:1.75, dimensions:{width:28,depth:20,height:15} },
-  shoji: { name:'The Shoji', description:'Fine wooden slats, a rounded floating top and gently arched front and rear aprons.', legs:'square', top:'roundedFloating', apron:'arched', base:'slatted', finish:'maple', slatPitch:2.25, dimensions:{width:19,depth:19,height:23} }
+  shoji: { name:'The Shoji', description:'Fine wooden slats, a rounded floating top and gently arched front and rear aprons.', legs:'square', top:'roundedFloating', apron:'arched', base:'slatted', finish:'maple', slatPitch:2.25, dimensions:{width:19,depth:19,height:23} },
+  ishi: { name:'The Ishi', description:'An advanced cherry table with two-axis sculpted legs, an asymmetric pebble top and loose-tenon joinery.', legs:'sculpted', top:'pebble', apron:'arched', base:'open', finish:'cherry', inset:3, dimensions:{width:25,depth:21,height:23} }
 };
 const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
 const variations = {
-  legs: {square:'Square', thick:'Block', tapered:'Tapered'},
-  top: {square:'Straight edge', slab:'Thick slab', clipped:'Clipped corners', floating:'Floating reveal', roundedSlab:'Rounded slab', roundedFloating:'Rounded floating top'},
+  legs: {square:'Square', thick:'Block', tapered:'Tapered', sculpted:'Sculpted'},
+  top: {square:'Straight edge', slab:'Thick slab', clipped:'Clipped corners', floating:'Floating reveal', roundedSlab:'Rounded slab', roundedFloating:'Rounded floating top', pebble:'Asymmetric pebble'},
   apron: {plain:'Plain', deep:'Deep', banded:'Banded', ribbed:'Ribbed', arched:'Arched'},
   base: {open:'Open', shelf:'Solid shelf', stretchers:'Low stretchers', slatted:'Slatted sides + shelf'}
 };
 
 function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h }) {
   const spec = styles[style];
-  const l = legs==='thick'?2.5:legs==='tapered'?2:1.5;
-  const t = ['slab','roundedSlab'].includes(top)?1:.75, lift = ['floating','roundedFloating'].includes(top)?.375:0;
+  const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi';
+  const l = sculpted?2.25:legs==='thick'?2.5:legs==='tapered'?2:1.5;
+  const t = ['slab','roundedSlab','pebble'].includes(top)?1:.75, lift = ['floating','roundedFloating'].includes(top)?.375:0;
   const a = ['deep','ribbed'].includes(apron)?4:3.5;
-  const inset = spec.inset || 1, board = .75, rail = 2.5, shelfTop = 6;
+  const inset = pebble?Math.max(spec.inset || 1,3):spec.inset || 1, board = .75, rail = 2.5, shelfTop = 6;
   const radius = top.startsWith('rounded')?Math.min(4.5,3*inset-.25):0;
   const arch = apron==='arched'?1:0;
   const archSide = base==='slatted'?0:arch;
@@ -33,6 +35,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   const sideRails = ['stretchers','slatted'].includes(base);
   const gapX = w-2*(inset+l), gapY = d-2*(inset+l);
   const legHeight = h-t-lift;
+  const curveHeight = sculpted?legHeight-a-1:0;
   const shelfY = inset+l-board, shelfDepth = gapY+2*board;
   const parts = [], cuts = [];
   const add = (name, dimensions, group, boxes, note='') => {
@@ -41,7 +44,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   };
   add('Leg', [legHeight,l,l], 'legs', [inset,w-inset-l].flatMap(x =>
     [inset,d-inset-l].map(y => [x,y,0,l,l,legHeight])),
-    taperStart?'1 in square foot; taper at 10 in':'');
+    sculpted?'Sculpt two faces':taperStart?'1 in square foot; taper at 10 in':'');
   add('Front / rear apron', [gapX,a,board], 'apronX', [inset,d-inset-board].map(y =>
     [inset+l,y,legHeight-a,gapX,board,a]),arch?'1 in arch rise':'');
   add('Side apron', [gapY,a,board], 'apronY', [inset,w-inset-board].map(x =>
@@ -94,33 +97,58 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     add('Reveal spacer',[l,l,lift],'spacer',[inset,w-inset-l].flatMap(x=>
       [inset,d-inset-l].map(y=>[x,y,legHeight,l,l,lift])));
   }
-  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
+  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
+
+  if (tenons) cuts.push({name:'Hardwood loose tenon',qty:8,dimensions:[1.125,1.25,.25],note:'Fit to routed mortises'});
 
   const steps = [
     'Mill the parts to finished size. Use straight, dry stock. Cut the tabletop from a glued-up hardwood panel or furniture-grade plywood of the specified thickness.'
   ];
+  if (sculpted) steps.push(`Lay out the sculpted leg on both outward-facing faces. Keep the inside corner straight. Mark the transition ${curveHeight} in above the floor. Divide the distance from the transition to the foot into four equal sections. Set the outer-edge setbacks at the five marks to 0, 0.25, 0.875, 1.125 and 0.75 in. Mark two mirrored pairs. Cut one profile on a bandsaw, tape the offcut back in place to support the second cut, then fair the surfaces with a rasp and spokeshave.`);
+  if (pebble) {
+    const coordinates = Array.from({length:24},(_,i)=>pebblePoint(w,d,i*Math.PI/12)
+      .map(n=>Number(n.toFixed(2))).join(', '));
+    steps.push(`Draw a full-size ${w} x ${d} in rectangle on template stock. With the origin at the lower left and depth measured upward, plot these (width, depth) coordinates in inches: ${coordinates.map(pair=>'('+pair+')').join(' ')}. Fair the dots with a flexible batten, cut and sand the template, then trace it onto the top. Rough-cut outside the line and flush-trim to the template in shallow passes.`);
+  }
   if (taperStart) steps.push('Mark 10 in above the floor on each leg. On the two outward-facing sides, taper from that mark to leave a 1 x 1 in foot. Keep both inward-facing sides straight and mark the legs as mirrored pairs before cutting.');
   if (clip) steps.push('Mark 1.5 in from each corner along both edges of the top, then cut between those marks to make four 45-degree clips.');
   if (radius) steps.push(`Round the four tabletop corners to a ${radius} in radius. Mark the arc center that same distance in from both adjacent edges, then draw a quarter-circle tangent to the edges. Cut to the waste side and sand to the line.`);
   if (arch) steps.push(`Shape the lower edge of the front and rear aprons${archSide?' and both side aprons':''}. Leave the first and last 1.25 in flat for the joints. Divide the span between those marks into quarters. Mark rises of 0, 0.75, 1, 0.75 and 0 in from the lower edge. Fair a smooth curve through the marks, cut and sand to the line.`);
-  steps.push('Drill two pocket holes at each apron end on the inside face. Follow your jig settings for 0.75 in stock. Keep apron tops flush with leg tops and apron outer faces flush with leg outer faces.'
+  if (tenons) steps.push('Route one 0.25 x 1.25 in mortise 0.625 in deep in each apron end and its mating leg. Center the mortise through the apron thickness and mark its center 1.75 in below the apron top. Route the leg mortises while the blanks are square, before sculpting. Round the tenon edges to fit the router-bit corners and dry-fit each joint.');
+  steps.push((tenons?'Dry-fit the loose-tenon joints with the apron tops flush with the leg tops and the apron outer faces flush with the leg outer faces.':'Drill two pocket holes at each apron end on the inside face. Follow your jig settings for 0.75 in stock. Keep apron tops flush with leg tops and apron outer faces flush with leg outer faces.')
     +(base==='slatted'?' Set the SIDE aprons inward instead: their inner faces must align with the inner edges of the legs and side stretchers.':''));
-  if (base==='slatted') steps.push('Make each slatted side as a subassembly. Attach '+slatCount+' slats evenly between its lower stretcher and upper apron using glue and centered dowels, then pocket-screw the rails to the legs. Use a scrap spacer to keep the gaps even.');
-  steps.push('Assemble the four-sided frame with pocket screws and clamp it on a flat surface. Check that both diagonals match and that all four feet sit flat.');
+  if (base==='slatted') steps.push('Make each slatted side as a subassembly. Attach '+slatCount+' slats evenly between its lower stretcher and upper apron using glue and centered dowels. '+(tenons?'Use the loose tenons at the upper aprons and pocket screws at the lower rails.':'Pocket-screw the rails to the legs.')+' Use a scrap spacer to keep the gaps even.');
+  steps.push((tenons?'Glue and clamp the loose-tenon joints on a flat surface.':'Assemble the four-sided frame with pocket screws and clamp it on a flat surface.')+' Check that both diagonals match and that all four feet sit flat.');
   if (shelf || sideRails) steps.push('Set lower rail tops 5.25 in above the floor. Each rail’s inward-facing edge aligns with the inward-facing leg edges. Pocket-screw rails between legs.'
     +(shelf?' Dry-fit the shelf before attaching the top. Lower it onto the front and rear rails and glue it in place. In a slatted frame, the side stretchers and slats sit outside the shelf.':''));
   if (apron==='banded' || apron==='ribbed') steps.push('Glue the '+(apron==='banded'?'bands':'ribs')+' to the outward apron faces, 0.5 in above the apron bottoms. '+(apron==='ribbed'?'Space them evenly with equal gaps at both ends, using the separate front/rear and side quantities.':'Keep each band flush with the ends of its apron.'));
   steps.push(lift
-    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top with a ${inset} in overhang. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
-    : `Center the top with a ${inset} in overhang. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
+    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top over the frame${pebble?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
+    : `Center the top over the frame${pebble?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
   steps.push('Ease exposed edges, sand and finish according to the product directions.');
-  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,arch,archSide,lift,toe,taperStart,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
+  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,arch,archSide,sculpted,pebble,tenons,curveHeight,lift,toe,taperStart,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
     description: finish===spec.finish && Object.keys(variations).every(key=>({legs,top,apron,base})[key]===spec[key])
       ?spec.description:[variations.legs[legs]+' legs',variations.top[top],variations.base[base]].join(' · ') };
 }
 
+function pebblePoint(w,d,angle) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const exponent = 2/(4.25+.45*Math.sin(angle+.55));
+  return [w*(1+Math.sign(c)*Math.pow(Math.abs(c)<1e-12?0:Math.abs(c),exponent))/2,
+    d*(1+Math.sign(s)*Math.pow(Math.abs(s)<1e-12?0:Math.abs(s),exponent))/2];
+}
+
+function legCurve(height) {
+  const setbacks = [0,.25,.875,1.125,.75];
+  return setbacks.slice(0,-1).flatMap((start,section)=>Array.from({length:8},(_,i)=>{
+    const t = i/8, eased=t*t*(3-2*t);
+    return [height*(1-(section+t)/4),start+(setbacks[section+1]-start)*eased];
+  })).concat([[0,setbacks[4]]]);
+}
+
 function footprint(part, model) {
   const {x,y,w,d,group} = part;
+  if (group==='top' && model.pebble) return Array.from({length:96},(_,i)=>pebblePoint(w,d,i*Math.PI/48));
   const radius = group==='top'?model.radius:0;
   if (radius) {
     const centers = [[x+w-radius,y+radius],[x+w-radius,y+d-radius],[x+radius,y+d-radius],[x+radius,y+radius]];
@@ -168,7 +196,11 @@ function drawing(model, view) {
   } else {
     for (const [index,px] of [inset,width-inset-l].entries()) {
       const foot = index===0?px+l-model.toe:px;
-      if (model.taperStart) polygon([[px,t+model.lift],[px+l,t+model.lift],[px+l,h-model.taperStart],
+      if (model.sculpted) {
+        const edge = index===0?px:px+l, inner = index===0?px+l:px;
+        const curve = legCurve(model.curveHeight).map(([z,setback])=>[edge+(index===0?setback:-setback),h-z]);
+        polygon([[edge,t+model.lift],...curve,[inner,h],[inner,t+model.lift]],'#dce7dc');
+      } else if (model.taperStart) polygon([[px,t+model.lift],[px+l,t+model.lift],[px+l,h-model.taperStart],
         [foot+model.toe,h],[foot,h],[px,h-model.taperStart]],'#dce7dc');
       else piece(px,t+model.lift,l,model.legHeight);
       if (model.lift) piece(px,t,l,model.lift);
@@ -326,7 +358,8 @@ function blueprintPdf(model) {
   type(13,true);
   doc.text('Hardware and supplies', left,y+9);
   type(11);
-  const materials = ['Pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
+  const materials = [model.tenons?'straight router bit and wood glue':'pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
+  if (model.tenons && model.base!=='open') materials.push('pocket-hole screws for the lower frame');
   if (model.shelf || model.base==='slatted' || ['banded','ribbed'].includes(model.apron)) materials.push('wood glue');
   if (model.base==='slatted') materials.push('centered dowels for side slats');
   type(11);

@@ -47,7 +47,16 @@ function tableMesh(model) {
     }
     const bottom = ring(outline,z), top = ring(outline,z+h);
     const sections = [bottom,top];
-    if (group==='legs' && model.taperStart) {
+    if (group==='legs' && model.sculpted) {
+      const sculptedRings = legCurve(model.curveHeight).reverse().map(([height,setback])=>{
+        const left = x<model.w/2?x+setback:x;
+        const right = x<model.w/2?x+w:x+w-setback;
+        const rear = y<model.d/2?y+setback:y;
+        const front = y<model.d/2?y+d:y+d-setback;
+        return ring([[left,rear],[right,rear],[right,front],[left,front]],height);
+      });
+      sections.splice(0,1,...sculptedRings);
+    } else if (group==='legs' && model.taperStart) {
       const fx = x<model.w/2?x+w-model.toe:x;
       const fy = y<model.d/2?y+d-model.toe:y;
       const toe = model.toe;
