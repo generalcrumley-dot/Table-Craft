@@ -23,6 +23,22 @@ Object.assign(styles, {
   executive:{name:'The Executive',description:'A sculpted walnut desk with clipped corners and arched aprons.',legs:'sculpted',top:'clipped',apron:'arched',base:'open',finish:'walnut',inset:3,dimensions:{width:66,depth:30,height:30}}
 });
 const deskStyles=['scribe','studio','executive'];
+const cubbyStyles=["gridcube","lowcube","towercube","asymcube"];
+Object.assign(styles,{"gridcube":{"name":"The Grid","description":"Classic nine-cubby organizer","dimensions":{"width":36,"depth":14,"height":36},"cols":3,"rows":3,"finish":"oak","legs":"square","top":"square","apron":"plain","base":"open"},"lowcube":{"name":"The Console","description":"Low six-cubby console","dimensions":{"width":48,"depth":15,"height":24},"cols":3,"rows":2,"finish":"walnut","legs":"square","top":"square","apron":"plain","base":"open"},"towercube":{"name":"The Tower","description":"Tall eight-cubby bookcase","dimensions":{"width":28,"depth":14,"height":60},"cols":2,"rows":4,"finish":"maple","legs":"square","top":"square","apron":"plain","base":"open"},"asymcube":{"name":"The Mosaic","description":"Asymmetric compartments","dimensions":{"width":42,"depth":14,"height":42},"cols":3,"rows":3,"finish":"cherry","legs":"square","top":"square","apron":"plain","base":"open"}});
+function cubbyDesign(style,finish,w,d,h) {
+ const spec=styles[style], t=.75, b=.25, depth=d-b, parts=[],cuts=[];
+ const add=(name,dimensions,boxes)=>{cuts.push({name,qty:boxes.length,dimensions});parts.push(...boxes.map(([x,y,z,w,d,h],index)=>({x,y,z,w,d,h,index,name,group:'cabinet'})));};
+ const inner=h-2*t, clear=(w-(spec.cols+1)*t)/spec.cols;
+ add('Cabinet side',[h,depth,t],[[0,b,0,t,depth,h],[w-t,b,0,t,depth,h]]);
+ add('Top and bottom',[w-2*t,depth,t],[[t,b,0,w-2*t,depth,t],[t,b,h-t,w-2*t,depth,t]]);
+ add('Vertical divider',[inner,depth,t],Array.from({length:spec.cols-1},(_,i)=>[t+(i+1)*clear+i*t,b,t,t,depth,inner]));
+ for(let c=0;c<spec.cols;c++){
+ const rows=style==='asymcube'?[2,3,4][c]:spec.rows, gap=(inner-(rows-1)*t)/rows;
+ add('Bay '+(c+1)+' shelves',[clear,depth,t],Array.from({length:rows-1},(_,i)=>[t+c*(clear+t),b,t+(i+1)*gap+i*t,clear,depth,t]));
+ }
+ add('Plywood back',[w,h,b],[[0,0,0,w,b,h]]);
+ return {...spec,style,finish,w,d,h,t,l:0,inset:0,parts,cuts,base:'open',apron:'plain',cabinet:true,steps:['Cut the panels from 3/4 in cabinet plywood and the back from 1/4 in plywood. Dimensions are finished sizes; verify actual stock thickness and adjust before cutting.','Assemble the outer frame with suitable cabinet screws and glue or dowels. Check diagonals for square.','Fit full-height dividers and individual shelves using suitable cabinet joinery. Check shelf spans and anticipated loads; add reinforcement if required.','Attach the back panel securely to the frame and dividers. Sand and finish.','Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
+}
 const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
 const variations = {
   legs: {square:'Square', thick:'Block', tapered:'Tapered', sculpted:'Sculpted'},
@@ -32,6 +48,7 @@ const variations = {
 };
 
 function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false, rearShelf='cubby' }) {
+  if(cubbyStyles.includes(style)) return cubbyDesign(style,finish,w,d,h);
   const spec = styles[style];
   const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style) || deskStyles.includes(style);
   const desk = deskStyles.includes(style);
@@ -269,7 +286,11 @@ function drawing(model, view) {
   const piece = (px,py,pw,ph,fill,dash) => rect(x+px*scale,y+(py+(top?0:extra))*scale,pw*scale,ph*scale,fill,dash);
   const polygon = (points,fill) => items.push({type:'polygon', points:points.map(([px,py])=>[x+px*scale,y+(py+(top?0:extra))*scale]),fill});
   label(12,17,view.toUpperCase(),false);
-  if (top) {
+  if(model.cabinet) {
+    const visible=model.parts.filter(p=>p.name!=='Plywood back');
+    if(top) piece(0,0,w,d,'#dce7dc');
+    else for(const p of visible) piece(side?p.y:p.x,h-p.z-p.h,side?p.d:p.w,p.h);
+  } else if (top) {
     polygon(footprint(model.parts.find(part=>part.group==='top'),model),'#f9fbf7');
     piece(inset,inset,w-2*inset,d-2*inset,'none',true);
     for (const part of model.parts.filter(p=>['accessory','rearShelf'].includes(p.group))) piece(part.x,part.y,part.w,part.d,'none',true);
@@ -441,7 +462,7 @@ function blueprintPdf(model) {
   type(13,true);
   doc.text('Hardware and supplies', left,y+9);
   type(11);
-  const materials = [model.tenons?'straight router bit and wood glue':'pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
+  const materials = model.cabinet?['cabinet screws or dowels','wood glue','rated anti-tip hardware','sandpaper','finish']:[model.tenons?'straight router bit and wood glue':'pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
   if (model.parts.some(p=>p.group==='accessory')) materials.push('compatible drawer or keyboard slides, mounting screws and drawer pulls as applicable');
   if (model.tenons && model.base!=='open') materials.push('pocket-hole screws for the lower frame');
   if (model.shelf || model.base==='slatted' || ['banded','ribbed'].includes(model.apron)) materials.push('wood glue');
