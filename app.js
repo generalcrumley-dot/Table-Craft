@@ -8,6 +8,8 @@ const viewer = createViewer(canvas,document.querySelector('#reset-view'));
 const native = window.AndroidFiles;
 let current;
 let planned;
+let category='end';
+const categoryStates={};
 
 function read() {
   const values = new FormData(form);
@@ -115,6 +117,7 @@ const shuffleFields = {
 };
 function shuffleField(name, previous=form.elements[name].value) {
   const choices = shuffleFields[name].map(String).filter(value=>value!==String(previous));
+  if (!choices.length) return;
   form.elements[name].value=choices[Math.floor(Math.random()*choices.length)];
 }
 form.addEventListener('click',event=>{
@@ -157,5 +160,29 @@ if (!native && location.protocol.startsWith('http')) {
   document.querySelector('#apk').hidden=false;
   document.querySelector('#source').hidden=false;
 }
+function switchCategory(next) {
+  if(next===category) return;
+  categoryStates[category]=Object.fromEntries(new FormData(form));
+  category=next;
+  const dining=next==='dining';
+  const allowed=Object.keys(styles).filter(key=>diningStyles.includes(key)===dining);
+  for(const input of form.querySelectorAll('input[name=style]')) {
+    input.disabled=!allowed.includes(input.value); input.closest('label').hidden=input.disabled;
+  }
+  const ranges=dining?{width:[48,96,72],depth:[30,44,36],height:[28,32,30]}:{width:[14,30,20],depth:[14,30,20],height:[15,30,22]};
+  for(const [key,[min,max,value]] of Object.entries(ranges)) { const input=form.elements[key]; input.min=min;input.max=max;input.value=value;shuffleFields[key]=Array.from({length:Math.floor((max-min)/2)+1},(_,i)=>min+i*2); }
+  shuffleFields.style=allowed;
+  const base=form.elements.base;
+  for(const option of base.options) option.disabled=dining && option.value!=='open';
+  shuffleFields.base=dining?['open']:Object.keys(variations.base);
+  form.elements.style.value=allowed[0];applyPreset();
+  if(categoryStates[next]) for(const [key,value] of Object.entries(categoryStates[next])) form.elements[key].value=value;
+  for(const [id,active] of [['end-tab',!dining],['dining-tab',dining]]) {const button=document.getElementById(id);button.className=active?'primary':'secondary';button.setAttribute('aria-pressed',String(active));}
+  document.getElementById('category-heading').textContent=dining?'Design your dining table.':'Design your end table.';
+  update();
+}
+document.getElementById('end-tab').addEventListener('click',()=>switchCategory('end'));
+document.getElementById('dining-tab').addEventListener('click',()=>switchCategory('dining'));
+shuffleFields.style=Object.keys(styles).filter(key=>!diningStyles.includes(key));
 applyPreset();
 refresh();
