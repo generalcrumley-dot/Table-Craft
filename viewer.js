@@ -69,11 +69,10 @@ function tableMesh(model) {
       sections.splice(0,1,ring(foot,0),ring(outline,model.taperStart));
     }
     if (group==='top' && model.desktopCurve) {
-      // Span between the straight rear and curved front so triangles stay inside the concave outline.
-      const front=outline.slice(2).reverse();
+      // Span between matching stations so triangles stay inside the concave outline.
+      const {front,rear}=desktopEdges(model.desktopCurve,w,d);
       for(let i=1;i<front.length;i++) {
-        const left=front[i-1], right=front[i];
-        const strip=[[left[0],0],[right[0],0],right,left];
+        const strip=[rear[i-1],rear[i],front[i],front[i-1]];
         face(ring([...strip].reverse(),z),grain,seed);
         face(ring(strip,z+h),grain,seed);
       }

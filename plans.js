@@ -20,9 +20,13 @@ const diningStyles=['harvest','gathering','banquet'];
 Object.assign(styles, {
   scribe:{name:'The Scribe',description:'A simple writing desk with tapered legs and an open knee space.',legs:'tapered',top:'square',apron:'plain',base:'open',finish:'oak',inset:2,dimensions:{width:48,depth:24,height:30}},
   studio:{name:'The Studio',description:'A generous work surface with block legs and a rounded slab.',legs:'thick',top:'roundedSlab',apron:'plain',base:'open',finish:'maple',inset:2,dimensions:{width:60,depth:30,height:30}},
-  executive:{name:'The Executive',description:'A sculpted walnut desk with clipped corners and arched aprons.',legs:'sculpted',top:'clipped',apron:'arched',base:'open',finish:'walnut',inset:3,dimensions:{width:66,depth:30,height:30}}
+  executive:{name:'The Executive',description:'A sculpted walnut desk with clipped corners and arched aprons.',legs:'sculpted',top:'clipped',apron:'arched',base:'open',finish:'walnut',inset:3,dimensions:{width:66,depth:30,height:30}},
+  tidal:{name:'The Tidal',description:'A cherry desk with a double-wave front, bowed rear edge and sculpted legs.',legs:'sculpted',top:'tidal',apron:'arched',base:'open',finish:'cherry',rearShelf:'no',dimensions:{width:64,depth:30,height:30}},
+  drift:{name:'The Drift',description:'An asymmetric kidney-shaped walnut top over tapered legs and arched aprons.',legs:'tapered',top:'kidney',apron:'arched',base:'open',finish:'walnut',rearShelf:'no',dimensions:{width:60,depth:30,height:30}},
+  willow:{name:'The Willow',description:'A wraparound crescent front, sculpted legs and an arched ash frame.',legs:'sculpted',top:'crescent',apron:'arched',base:'open',finish:'ash',rearShelf:'no',dimensions:{width:54,depth:28,height:29}},
+  datum:{name:'The Datum',description:'A modern maple desk with a rounded floating top, chamfered legs and a clean apron.',legs:'chamfered',top:'roundedFloating',apron:'plain',base:'open',finish:'maple',inset:2, rearShelf:'no',dimensions:{width:56,depth:26,height:30}}
 });
-const deskStyles=['scribe','studio','executive'];
+const deskStyles=['scribe','studio','executive','tidal','drift','willow','datum'];
 const cubbyPresets = {
   gridcube:{name:'The Grid',description:'Classic nine-cubby organizer',dimensions:{width:36,depth:14,height:36},cols:3,rows:3,finish:'oak'},
   lowcube:{name:'The Console',description:'Low six-cubby console',dimensions:{width:48,depth:15,height:24},cols:3,rows:2,finish:'walnut'},
@@ -135,23 +139,29 @@ const variations = {
 const curvedDesktops = {
   crescent:{label:'Crescent scoop',lobes:[[.1,.9,1]]},
   wave:{label:'Double wave',lobes:[[.06,.54,.7],[.46,.94,1]]},
-  offset:{label:'Offset scoop',lobes:[[.28,.94,1]]}
+  offset:{label:'Offset scoop',lobes:[[.28,.94,1]]},
+  tidal:{label:'Tidal wave',lobes:[[0,.5,.85],[.45,1,1]],rearLobes:[[0,1,.65]]},
+  kidney:{label:'Asymmetric kidney',lobes:[[.08,.94,1]],rearLobes:[[0,.52,.6],[.49,1,.95]]}
 };
 const deskTops = {...variations.top,...Object.fromEntries(
   Object.entries(curvedDesktops).map(([key,{label}])=>[key,label])
 )};
 
-function desktopFront(profile,w,d,segments=64) {
-  const maxSetback=Math.min(3,d/10);
-  return Array.from({length:segments+1},(_,index)=>{
+function desktopEdges(profile,w,d,segments=64) {
+  const frontMax=Math.min(3,d/10);
+  const rearMax=Math.min(2,d/14);
+  const setback=(lobes,fraction)=>lobes.reduce((sum,[start,end,weight])=>{
+    if(fraction<=start || fraction>=end) return sum;
+    const t=(fraction-start)/(end-start);
+    return sum+weight*16*t*t*(1-t)*(1-t);
+  },0);
+  const front=[],rear=[];
+  for(let index=0;index<=segments;index++) {
     const fraction=index/segments;
-    const setback=profile.lobes.reduce((sum,[start,end,weight])=>{
-      if(fraction<=start || fraction>=end) return sum;
-      const t=(fraction-start)/(end-start);
-      return sum+weight*16*t*t*(1-t)*(1-t);
-    },0);
-    return [w*fraction,d-maxSetback*setback];
-  });
+    front.push([w*fraction,d-frontMax*setback(profile.lobes,fraction)]);
+    rear.push([w*fraction,rearMax*setback(profile.rearLobes || [],fraction)]);
+  }
+  return {front,rear};
 }
 
 function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false, rearShelf='cubby' }) {
@@ -238,7 +248,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     add('Reveal spacer',[l,l,lift],'spacer',[inset,w-inset-l].flatMap(x=>
       [inset,d-inset-l].map(y=>[x,y,legHeight,l,l,lift])));
   }
-  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],desktopCurve?'Template the curved front edge':pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
+  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],desktopCurve?'Template curved edges':pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
 
   const accessories=[];
   if (desk && rearShelf && rearShelf!=='no') {
@@ -317,10 +327,13 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     steps.push(`Draw a full-size ${w} x ${d} in rectangle on template stock. With the origin at the lower left and depth measured upward, plot these (width, depth) coordinates in inches: ${coordinates.map(pair=>'('+pair+')').join(' ')}. Fair the dots with a flexible batten, cut and sand the template, then trace it onto the top. Rough-cut outside the line and flush-trim to the template in shallow passes.`);
   }
   if (desktopCurve) {
-    const stations=desktopFront(desktopCurve,w,d,16).map(([x,y])=>
-      `(${Number(x.toFixed(2))}, ${Number((d-y).toFixed(2))})`
-    );
-    steps.push(`Make a full-size template from the ${w} x ${d} in blank. Each pair gives the distance from the left end and the setback from the straight front edge, in inches: ${stations.join(' ')}. Keep both sides and the rear edge straight. Fair the front marks with a flexible batten. Cut outside the line, sand the template to shape, then use it to flush-trim the desktop in shallow passes.`);
+    const {front,rear}=desktopEdges(desktopCurve,w,d,16);
+    const stations=(edge,setback)=>edge.map(([x,y])=>
+      `(${Number(x.toFixed(2))}, ${Number(setback(y).toFixed(2))})`
+    ).join(' ');
+    steps.push(`Make a full-size template from the ${w} x ${d} in blank. Keep both side edges straight. Plot each pair as distance from the left end and setback from the original edge, in inches. Front edge: ${stations(front,y=>d-y)}.`);
+    if(desktopCurve.rearLobes) steps.push(`Rear edge: ${stations(rear,y=>y)}. Measure from the straight rear edge of the blank.`);
+    steps.push(`Fair the marked edges with a flexible batten. ${desktopCurve.rearLobes?'':'Keep the rear edge straight. '}Cut outside the line, sand the template to shape, then use it to flush-trim the desktop in shallow passes.`);
   }
   if (shapedLegs[legs]) steps.push(legShapingStep(legs,l,legShapeTop,legShapeBottom));
   if (taperStart) steps.push('Mark 10 in above the floor on each leg. On the two outward-facing sides, taper from that mark to leave a 1 x 1 in foot. Keep both inward-facing sides straight and mark the legs as mirrored pairs before cutting.');
@@ -384,7 +397,11 @@ function legSections(part,model) {
 
 function footprint(part, model) {
   const {x,y,w,d,group} = part;
-  if (group==='top' && model.desktopCurve) return [[0,0],[w,0],...desktopFront(model.desktopCurve,w,d).reverse()];
+  if (group==='top' && model.desktopCurve) {
+    const {front,rear}=desktopEdges(model.desktopCurve,w,d);
+    const back=model.desktopCurve.rearLobes?rear:[rear[0],rear.at(-1)];
+    return [...back,...front.reverse()];
+  }
   if (group==='top' && model.pebble) return Array.from({length:96},(_,i)=>pebblePoint(w,d,i*Math.PI/48));
   const radius = group==='top'?model.radius:0;
   if (radius) {

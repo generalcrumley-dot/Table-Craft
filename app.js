@@ -100,6 +100,7 @@ for (const [name,options] of Object.entries(variations)) {
 function applyPreset() {
   const preset = styles[form.elements.style.value];
   for (const key of [...Object.keys(variations),'finish']) form.elements[key].value=preset[key];
+  if(preset.rearShelf) form.elements.rearShelf.value=preset.rearShelf;
   for (const [key,value] of Object.entries(preset.dimensions || {})) form.elements[key].value=value;
 }
 function update() {
