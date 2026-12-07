@@ -1,5 +1,18 @@
 'use strict';
 
+function inchFraction(value) {
+  const ticks=Math.round(Math.abs(value)*32);
+  const whole=Math.floor(ticks/32);
+  let numerator=ticks%32, denominator=32;
+  const sign=value<0 && ticks ? '-' : '';
+  if(!numerator) return sign+whole;
+  while(numerator%2===0) {
+    numerator/=2;
+    denominator/=2;
+  }
+  return sign+(whole?whole+' ':'')+numerator+'/'+denominator;
+}
+
 const styles = {
   foundry: { name:'The Foundry', description:'A straight apron and open base.', legs:'square', top:'square', apron:'plain', base:'open', finish:'oak' },
   ledge: { name:'The Ledge', description:'A low shelf for books and everyday essentials.', legs:'square', top:'square', apron:'plain', base:'shelf', finish:'oak' },
@@ -113,9 +126,8 @@ function cubbyDesign(style,finish,w,d,h,legs,desktop=false) {
      const openingTop=t+gap+row*(gap+t);
      parts.push({x,y:d-t,z:footHeight+openingTop-height,w:width,d:t,h:height,name,group:'cubbyFret',fret:spec.fret,mirror});
    }
-   const format=value=>Number(value.toFixed(3));
-   const stations=cubbyFretProfile(parts.at(-1),16).map(pair=>'('+pair.map(format).join(', ')+')');
-   fretSteps.push(`${bay}: mark the shelf undersides at ${shelves.map(shelf=>format(shelf[2])).join(', ')} in above the cabinet body's bottom edge. On each valance blank, mark these (distance from left, rise from lower edge) coordinates in inches: ${stations.join(' ')}. Fair a smooth line through the marks, cut on the waste side and sand to the line. Use the first piece as the template for the remaining blanks in this bay.`);
+   const stations=cubbyFretProfile(parts.at(-1),16).map(pair=>'('+pair.map(inchFraction).join(', ')+')');
+   fretSteps.push(`${bay}: mark the shelf undersides at ${shelves.map(shelf=>inchFraction(shelf[2])).join(', ')} in above the cabinet body's bottom edge. On each valance blank, mark these (distance from left, rise from lower edge) coordinates in inches: ${stations.join(' ')}. Fair a smooth line through the marks, cut on the waste side and sand to the line. Use the first piece as the template for the remaining blanks in this bay.`);
  });
  add('Plywood back',[w,cabinetHeight,b],[[0,0,0,w,b,cabinetHeight]]);
  const footSteps=[];
@@ -262,7 +274,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     add('Reveal spacer',[l,l,lift],'spacer',[inset,w-inset-l].flatMap(x=>
       [inset,d-inset-l].map(y=>[x,y,legHeight,l,l,lift])));
   }
-  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],cornerRadii?'Lay out rounded outline':desktopCurve?'Template curved edges':pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
+  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],cornerRadii?'Lay out rounded outline':desktopCurve?'Template curved edges':pebble?'Lay out pebble outline':radius?`R${inchFraction(radius)} in corners`:clip?'Clip all corners 1 1/2 × 1 1/2 in':'');
 
   const accessories=[];
   const cubbyHutchStyle=typeof rearShelf==='string' && rearShelf.startsWith('cubby-')
@@ -331,14 +343,14 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
       add(prefix+' box end',[bw-1,3,.5],'accessory',[[bx+.5,by,z+.5,bw-1,.5,3],[bx+.5,by+bd-.5,z+.5,bw-1,.5,3]]);
       add(prefix+' bottom',[bw,bd,.25],'accessory',[[bx,by,z+.25,bw,bd,.25]]);
       add(prefix+' face',[dw- .25,4,.75],'accessory',[[x+.125,front,z+.25,dw-.25,.75,4]]);
-      accessories.push(prefix+': assemble the cabinet sides and cross rails, fasten securely to the underside of the desk with movement-compatible fasteners, then assemble the drawer box and attach its bottom. Fit a pair of side-mount slides requiring 0.5 in clearance per side; choose a slide length no greater than '+bd+' in and verify manufacturer dimensions before cutting. Attach the face and a pull.');
+      accessories.push(prefix+': assemble the cabinet sides and cross rails, fasten securely to the underside of the desk with movement-compatible fasteners, then assemble the drawer box and attach its bottom. Fit a pair of side-mount slides requiring 1/2 in clearance per side; choose a slide length no greater than '+inchFraction(bd)+' in and verify manufacturer dimensions before cutting. Attach the face and a pull.');
     }
     if(keyboard) {
       const free=gapX-drawerSides.length*dw, tw=Math.min(26,Math.floor((free-2)*4)/4), td=Math.min(12,available-1);
       const left=inset+l+(drawerSides.includes('left')?dw:0), x=left+(free-tw)/2, y=front-td, z=bottom-3;
       add('Keyboard tray',[tw,td,.75],'accessory',[[x,y,z,tw,td,.75]]);
       add('Keyboard slide mounting cleat',[td,3,.75],'accessory',[[x-1.25,y,z,.75,td,3],[x+tw+.5,y,z,.75,td,3]]);
-      accessories.push('Keyboard tray: mount the two cleats securely below the desk, leaving 0.5 in clearance on each side of the tray for compatible slides. Fit the slides according to their instructions and verify extension, knee clearance and screw lengths. The preview shows the tray closed.');
+      accessories.push('Keyboard tray: mount the two cleats securely below the desk, leaving 1/2 in clearance on each side of the tray for compatible slides. Fit the slides according to their instructions and verify extension, knee clearance and screw lengths. The preview shows the tray closed.');
     }
   }
   if (tenons) cuts.push({name:'Hardwood loose tenon',qty:8,dimensions:[1.125,1.25,.25],note:'Fit to routed mortises'});
@@ -347,45 +359,45 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     'Mill the parts to finished size. Use straight, dry stock. Cut the tabletop from a glued-up hardwood panel or furniture-grade plywood of the specified thickness.'
   ];
   if (dining) steps.push('Large furniture prototype: verify apron stiffness, joint strength, seating clearance and resistance to racking for the chosen span and wood before building. Add engineered reinforcement if needed.');
-  if (sculpted) steps.push(`Lay out the sculpted leg on both outward-facing faces. Keep the inside corner straight. Mark the transition ${curveHeight} in above the floor. Divide the distance from the transition to the foot into four equal sections. Set the outer-edge setbacks at the five marks to 0, 0.25, 0.875, 1.125 and 0.75 in. Mark two mirrored pairs. Cut one profile on a bandsaw, tape the offcut back in place to support the second cut, then fair the surfaces with a rasp and spokeshave.`);
+  if (sculpted) steps.push(`Lay out the sculpted leg on both outward-facing faces. Keep the inside corner straight. Mark the transition ${inchFraction(curveHeight)} in above the floor. Divide the distance from the transition to the foot into four equal sections. Set the outer-edge setbacks at the five marks to 0, 1/4, 7/8, 1 1/8 and 3/4 in. Mark two mirrored pairs. Cut one profile on a bandsaw, tape the offcut back in place to support the second cut, then fair the surfaces with a rasp and spokeshave.`);
   if (pebble) {
     const coordinates = Array.from({length:24},(_,i)=>pebblePoint(w,d,i*Math.PI/12)
-      .map(n=>Number(n.toFixed(2))).join(', '));
-    steps.push(`Draw a full-size ${w} x ${d} in rectangle on template stock. With the origin at the lower left and depth measured upward, plot these (width, depth) coordinates in inches: ${coordinates.map(pair=>'('+pair+')').join(' ')}. Fair the dots with a flexible batten, cut and sand the template, then trace it onto the top. Rough-cut outside the line and flush-trim to the template in shallow passes.`);
+      .map(inchFraction).join(', '));
+    steps.push(`Draw a full-size ${inchFraction(w)} x ${inchFraction(d)} in rectangle on template stock. With the origin at the lower left and depth measured upward, plot these (width, depth) coordinates in inches: ${coordinates.map(pair=>'('+pair+')').join(' ')}. Fair the dots with a flexible batten, cut and sand the template, then trace it onto the top. Rough-cut outside the line and flush-trim to the template in shallow passes.`);
   }
   if (desktopCurve) {
     const {front,rear}=desktopEdges(desktopCurve,w,d,16);
     const stations=(edge,setback)=>edge.map(([x,y])=>
-      `(${Number(x.toFixed(2))}, ${Number(setback(y).toFixed(2))})`
+      `(${inchFraction(x)}, ${inchFraction(setback(y))})`
     ).join(' ');
-    steps.push(`Make a full-size template from the ${w} x ${d} in blank. Keep both side edges straight. Plot each pair as distance from the left end and setback from the original edge, in inches. Front edge: ${stations(front,y=>d-y)}.`);
+    steps.push(`Make a full-size template from the ${inchFraction(w)} x ${inchFraction(d)} in blank. Keep both side edges straight. Plot each pair as distance from the left end and setback from the original edge, in inches. Front edge: ${stations(front,y=>d-y)}.`);
     if(desktopCurve.rearLobes) steps.push(`Rear edge: ${stations(rear,y=>y)}. Measure from the straight rear edge of the blank.`);
     steps.push(`Fair the marked edges with a flexible batten. ${desktopCurve.rearLobes?'':'Keep the rear edge straight. '}Cut outside the line, sand the template to shape, then use it to flush-trim the desktop in shallow passes.`);
   }
   if (shapedLegs[legs]) steps.push(legShapingStep(legs,l,legShapeTop,legShapeBottom));
   if (taperStart) steps.push('Mark 10 in above the floor on each leg. On the two outward-facing sides, taper from that mark to leave a 1 x 1 in foot. Keep both inward-facing sides straight and mark the legs as mirrored pairs before cutting.');
-  if (clip) steps.push('Mark 1.5 in from each corner along both edges of the top, then cut between those marks to make four 45-degree clips.');
+  if (clip) steps.push('Mark 1 1/2 in from each corner along both edges of the top, then cut between those marks to make four 45-degree clips.');
   if (cornerRadii) {
     if (top==='racetrack') {
-      steps.push(`Mark the line halfway across the blank depth. Mark the two arc centers on this line, each ${d/2} in from its nearest end. Strike a ${d/2} in radius semicircle at each end and keep the long edges tangent and straight between them. Cut to the waste side and fair both ends to the lines.`);
+      steps.push(`Mark the line halfway across the blank depth. Mark the two arc centers on this line, each ${inchFraction(d/2)} in from its nearest end. Strike a ${inchFraction(d/2)} in radius semicircle at each end and keep the long edges tangent and straight between them. Cut to the waste side and fair both ends to the lines.`);
     } else {
-      steps.push(`On the rectangular blank, mark these corner radii in inches: rear right ${cornerRadii[0]}, front right ${cornerRadii[1]}, front left ${cornerRadii[2]}, rear left ${cornerRadii[3]}. At each corner mark its center one radius in from both edges. Draw the quarter-circle tangent to the edges, cut to the waste side and fair to the line.`);
+      steps.push(`On the rectangular blank, mark these corner radii in inches: rear right ${inchFraction(cornerRadii[0])}, front right ${inchFraction(cornerRadii[1])}, front left ${inchFraction(cornerRadii[2])}, rear left ${inchFraction(cornerRadii[3])}. At each corner mark its center one radius in from both edges. Draw the quarter-circle tangent to the edges, cut to the waste side and fair to the line.`);
     }
   }
-  if (radius) steps.push(`Round the four tabletop corners to a ${radius} in radius. Mark the arc center that same distance in from both adjacent edges, then draw a quarter-circle tangent to the edges. Cut to the waste side and sand to the line.`);
-  if (arch) steps.push(`Shape the lower edge of the front and rear aprons${archSide?' and both side aprons':''}. Leave the first and last 1.25 in flat for the joints. Divide the span between those marks into quarters. Mark rises of 0, 0.75, 1, 0.75 and 0 in from the lower edge. Fair a smooth curve through the marks, cut and sand to the line.`);
-  if (tenons) steps.push('Route one 0.25 x 1.25 in mortise 0.625 in deep in each apron end and its mating leg. Center the mortise through the apron thickness and mark its center 1.75 in below the apron top. Route the leg mortises while the blanks are square, before sculpting. Round the tenon edges to fit the router-bit corners and dry-fit each joint.');
-  steps.push((tenons?'Dry-fit the loose-tenon joints with the apron tops flush with the leg tops and the apron outer faces flush with the leg outer faces.':'Drill two pocket holes at each apron end on the inside face. Follow your jig settings for 0.75 in stock. Keep apron tops flush with leg tops and apron outer faces flush with leg outer faces.')
+  if (radius) steps.push(`Round the four tabletop corners to a ${inchFraction(radius)} in radius. Mark the arc center that same distance in from both adjacent edges, then draw a quarter-circle tangent to the edges. Cut to the waste side and sand to the line.`);
+  if (arch) steps.push(`Shape the lower edge of the front and rear aprons${archSide?' and both side aprons':''}. Leave the first and last 1 1/4 in flat for the joints. Divide the span between those marks into quarters. Mark rises of 0, 3/4, 1, 3/4 and 0 in from the lower edge. Fair a smooth curve through the marks, cut and sand to the line.`);
+  if (tenons) steps.push('Route one 1/4 x 1 1/4 in mortise 5/8 in deep in each apron end and its mating leg. Center the mortise through the apron thickness and mark its center 1 3/4 in below the apron top. Route the leg mortises while the blanks are square, before sculpting. Round the tenon edges to fit the router-bit corners and dry-fit each joint.');
+  steps.push((tenons?'Dry-fit the loose-tenon joints with the apron tops flush with the leg tops and the apron outer faces flush with the leg outer faces.':'Drill two pocket holes at each apron end on the inside face. Follow your jig settings for 3/4 in stock. Keep apron tops flush with leg tops and apron outer faces flush with leg outer faces.')
     +(base==='slatted'?' Set the SIDE aprons inward instead: their inner faces must align with the inner edges of the legs and side stretchers.':''));
   if (base==='slatted') steps.push('Make each slatted side as a subassembly. Attach '+slatCount+' slats evenly between its lower stretcher and upper apron using glue and centered dowels. '+(tenons?'Use the loose tenons at the upper aprons and pocket screws at the lower rails.':'Pocket-screw the rails to the legs.')+' Use a scrap spacer to keep the gaps even.');
   steps.push((tenons?'Glue and clamp the loose-tenon joints on a flat surface.':'Assemble the four-sided frame with pocket screws and clamp it on a flat surface.')+' Check that both diagonals match and that all four feet sit flat.');
-  if (shelf || sideRails) steps.push('Set lower rail tops 5.25 in above the floor. Each rail’s inward-facing edge aligns with the inward-facing leg edges. Pocket-screw rails between legs.'
+  if (shelf || sideRails) steps.push('Set lower rail tops 5 1/4 in above the floor. Each rail’s inward-facing edge aligns with the inward-facing leg edges. Pocket-screw rails between legs.'
     +(shelf?' Dry-fit the shelf before attaching the top. Lower it onto the front and rear rails and glue it in place. In a slatted frame, the side stretchers and slats sit outside the shelf.':''));
-  if (apron==='banded' || apron==='ribbed') steps.push('Glue the '+(apron==='banded'?'bands':'ribs')+' to the outward apron faces, 0.5 in above the apron bottoms. '+(apron==='ribbed'?'Space them evenly with equal gaps at both ends, using the separate front/rear and side quantities.':'Keep each band flush with the ends of its apron.'));
-  if (cornerRadii) steps.push(`On the underside of the tabletop blank, mark a frame reference rectangle ${inset} in in from each original edge. Align the outside of the legs and aprons to those marks when fitting the frame.`);
+  if (apron==='banded' || apron==='ribbed') steps.push('Glue the '+(apron==='banded'?'bands':'ribs')+' to the outward apron faces, 1/2 in above the apron bottoms. '+(apron==='ribbed'?'Space them evenly with equal gaps at both ends, using the separate front/rear and side quantities.':'Keep each band flush with the ends of its apron.'));
+  if (cornerRadii) steps.push(`On the underside of the tabletop blank, mark a frame reference rectangle ${inchFraction(inset)} in in from each original edge. Align the outside of the legs and aprons to those marks when fitting the frame.`);
   steps.push(lift
-    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top over the frame${pebble||desktopCurve||cornerRadii?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
-    : `Center the top over the frame${pebble||desktopCurve||cornerRadii?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
+    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top over the frame${pebble||desktopCurve||cornerRadii?' using the blank centerlines':` for a ${inchFraction(inset)} in overhang`}. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 3/8 in. Use short screws and account for wood movement with a solid top.`
+    : `Center the top over the frame${pebble||desktopCurve||cornerRadii?' using the blank centerlines':` for a ${inchFraction(inset)} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
   steps.push(...accessories);
   steps.push('Ease exposed edges, sand and finish according to the product directions.');
   return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,cornerRadii,arch,archSide,sculpted,pebble,desktopCurve,tenons,curveHeight,lift,toe,taperStart,legShapeTop,legShapeBottom,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
@@ -413,7 +425,7 @@ function legChamfer(style,size) {
 }
 
 function legShapingStep(style,size,top,bottom) {
-  return `Mark the exposed section from ${bottom} to ${top} in above the floor. Cut back all four corners by ${legChamfer(style,size)} in along each adjoining face. Blend the facets over the last 1/2 in at each transition to square stock. Keep the apron, rail and mounting faces square.`;
+  return `Mark the exposed section from ${inchFraction(bottom)} to ${inchFraction(top)} in above the floor. Cut back all four corners by ${inchFraction(legChamfer(style,size))} in along each adjoining face. Blend the facets over the last 1/2 in at each transition to square stock. Keep the apron, rail and mounting faces square.`;
 }
 
 function legSections(part,model) {
@@ -544,11 +556,11 @@ function drawing(model, view) {
   line(x,bottom+2,x,horizontal+3);
   line(right,bottom+2,right,horizontal+3);
   line(x,horizontal,right,horizontal);
-  label((x+right)/2,horizontal+11,`${width} in`);
+  label((x+right)/2,horizontal+11,`${inchFraction(width)} in`);
   line(right+2,y,vertical+3,y);
   line(right+2,bottom,vertical+3,bottom);
   line(vertical,y,vertical,bottom);
-  label(vertical+3,(y+bottom)/2+3,`${height} in`,false);
+  label(vertical+3,(y+bottom)/2+3,`${inchFraction(height)} in`,false);
   return items;
 }
 
@@ -591,7 +603,7 @@ function blueprintPdf(model) {
     type(29);
     doc.text(model.name,left,82);
     type(11);
-    doc.text(`${model.w} W x ${model.d} D x ${model.h} H in  |  ${finishes[model.finish]} finish`,left,104);
+    doc.text(`${inchFraction(model.w)} W x ${inchFraction(model.d)} D x ${inchFraction(model.h)} H in  |  ${finishes[model.finish]} finish`,left,104);
     doc.setDrawColor('#c8d2c6');
     doc.line(left,117,right,117);
   }
@@ -627,7 +639,7 @@ function blueprintPdf(model) {
   });
   doc.setLineDashPattern([],0);
   type(10);
-  doc.text('Dashed lines show hidden parts. Use the written dimensions for cutting.',left,290);
+  doc.text('Dashed lines show hidden parts. Measurements are rounded to the nearest 1/32 in.',left,290);
   type(17,true);
   doc.text('Cut list',left,327);
   type(10,true);
@@ -642,15 +654,14 @@ function blueprintPdf(model) {
     type(11);
     doc.text(cut.name,left,y);
     doc.text(String(cut.qty),260,y);
-    doc.text(cut.dimensions.join(' x '),324,y);
-    if (cut.note) {
-      type(8);
-      doc.text(cut.note.replace('×','x'),424,y);
-    }
-    y+=23;
+    doc.text(cut.dimensions.map(inchFraction).join(' x '),324,y);
+    type(8);
+    const noteLines=cut.note?doc.splitTextToSize(cut.note.replace('×','x'),119):[];
+    if (noteLines.length) doc.text(noteLines,453,y);
+    y+=Math.max(23,noteLines.length*10+10);
   }
   type(10);
-  doc.text(doc.splitTextToSize('Orient apron and rail dimensions as length x height x thickness. All dimensions are actual finished sizes. The tabletop is listed as width x depth x thickness.',532),left,y+10);
+  doc.text(doc.splitTextToSize('Orient apron and rail dimensions as length x height x thickness. Dimensions are finished sizes. For parts that fit between other pieces, verify the fit against the assembled frame before cutting. The tabletop is listed as width x depth x thickness.',532),left,y+10);
   doc.addPage();
   header('ASSEMBLY');
   y = 146;

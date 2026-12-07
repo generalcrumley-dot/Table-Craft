@@ -7,9 +7,9 @@
 <title>Tablecraft Studio</title>
 <link rel="stylesheet" href="style.css?v=favorites">
 <script defer src="jspdf.min.js"></script>
-<script defer src="plans.js?v=favorites"></script>
+<script defer src="plans.js?v=inch-fractions"></script>
 <script defer src="viewer.js?v=favorites"></script>
-<script defer src="app.js?v=favorites"></script>
+<script defer src="app.js?v=inch-fractions"></script>
 <style>.styles label[hidden],#desk-accessories[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -88,6 +88,7 @@
 <section id="plan" class="plan" hidden aria-labelledby="plan-title" tabindex="-1">
 <div class="plan-head"><div><div class="eyebrow">WOODWORKING PLAN</div><h2 id="plan-title"></h2><p id="plan-size"></p></div><button id="save" type="button" class="primary">Save PDF <span aria-hidden="true">↓</span></button></div>
 <div id="drawings" class="drawings"></div>
+<p class="helper">Measurements are rounded to the nearest 1/32 in. Verify the fit before cutting.</p>
 <h3>Cut list</h3><div class="table-wrap"><table><thead><tr><th>Part</th><th>Qty</th><th>Finished dimensions (in)</th></tr></thead><tbody id="cuts"></tbody></table></div>
 <h3>Assembly</h3><ol id="steps"></ol>
 </section>

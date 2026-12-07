@@ -19,7 +19,7 @@ function read() {
     width:Number(values.get('width')), depth:Number(values.get('depth')), height:Number(values.get('height')), drawers:values.get('drawers')||'none', keyboard:values.get('keyboard')==='yes', rearShelf:values.get('rearShelf')||'no'
   });
 }
-function sizeText(model) { return `${model.w} × ${model.d} × ${model.h} in`; }
+function sizeText(model) { return [model.w,model.d,model.h].map(inchFraction).join(' × ')+' in'; }
 function refresh() {
   current = read();
   viewer.setModel(current);
@@ -39,7 +39,7 @@ function showPlan() {
   document.querySelector('#drawings').replaceChildren(...['Front','Side','Top'].map(view=>svgDrawing(drawing(current,view),view)));
   document.querySelector('#cuts').replaceChildren(...current.cuts.map(cut => {
     const row = document.createElement('tr');
-    for (const value of [cut.name,cut.qty,cut.dimensions.join(' × ')+(cut.note?' · '+cut.note:'')]) row.insertCell().textContent=value;
+    for (const value of [cut.name,cut.qty,cut.dimensions.map(inchFraction).join(' × ')+(cut.note?' · '+cut.note:'')]) row.insertCell().textContent=value;
     return row;
   }));
   document.querySelector('#steps').replaceChildren(...current.steps.map(step => {
@@ -277,7 +277,7 @@ async function showFavorites() {
       load.className='secondary favorite-load';
       load.textContent=name;
       load.disabled=!styles[settings.style];
-      const description=[finishes[settings.finish],settings.width+' × '+settings.depth+' × '+settings.height+' in'];
+      const description=[finishes[settings.finish],[settings.width,settings.depth,settings.height].map(inchFraction).join(' × ')+' in'];
       if (settings.legs) description.push((favorite.category==='cubby'?cubbyLegs:variations.legs)[settings.legs]);
       if (settings.top) description.push(deskTops[settings.top] || diningTops[settings.top]);
       if (settings.apron) description.push(variations.apron[settings.apron]+' apron');
