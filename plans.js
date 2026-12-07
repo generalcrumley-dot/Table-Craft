@@ -100,16 +100,39 @@ const variations = {
   base: {open:'Open', shelf:'Solid shelf', stretchers:'Low stretchers', slatted:'Slatted sides + shelf'}
 };
 
+const curvedDesktops = {
+  crescent:{label:'Crescent scoop',lobes:[[.1,.9,1]]},
+  wave:{label:'Double wave',lobes:[[.06,.54,.7],[.46,.94,1]]},
+  offset:{label:'Offset scoop',lobes:[[.28,.94,1]]}
+};
+const deskTops = {...variations.top,...Object.fromEntries(
+  Object.entries(curvedDesktops).map(([key,{label}])=>[key,label])
+)};
+
+function desktopFront(profile,w,d,segments=64) {
+  const maxSetback=Math.min(3,d/10);
+  return Array.from({length:segments+1},(_,index)=>{
+    const fraction=index/segments;
+    const setback=profile.lobes.reduce((sum,[start,end,weight])=>{
+      if(fraction<=start || fraction>=end) return sum;
+      const t=(fraction-start)/(end-start);
+      return sum+weight*16*t*t*(1-t)*(1-t);
+    },0);
+    return [w*fraction,d-maxSetback*setback];
+  });
+}
+
 function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false, rearShelf='cubby' }) {
   if(cubbyStyles.includes(style)) return cubbyDesign(style,finish,w,d,h,Object.hasOwn(cubbyLegs,legs)?legs:'none');
   const spec = styles[style];
   const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style) || deskStyles.includes(style);
   const desk = deskStyles.includes(style);
   const dining = diningStyles.includes(style) || desk;
+  const desktopCurve=desk ? curvedDesktops[top] : undefined;
   const l = dining ? (legs==='thick'?3.5:3) : sculpted?2.25:legs==='thick'?2.5:legs==='tapered'?2:1.5;
-  const t = ['slab','roundedSlab','pebble'].includes(top)?1:.75, lift = ['floating','roundedFloating'].includes(top)?.375:0;
+  const t = desktopCurve || ['slab','roundedSlab','pebble'].includes(top)?1:.75, lift = ['floating','roundedFloating'].includes(top)?.375:0;
   const a = ['deep','ribbed'].includes(apron)?4:3.5;
-  const inset = pebble?Math.max(spec.inset || 1,3):spec.inset || 1, board = dining?1.25:.75, rail = 2.5, shelfTop = 6;
+  const inset = desktopCurve?4:pebble?Math.max(spec.inset || 1,3):spec.inset || 1, board = dining?1.25:.75, rail = 2.5, shelfTop = 6;
   const radius = top.startsWith('rounded')?Math.min(4.5,3*inset-.25):0;
   const arch = apron==='arched'?1:0;
   const archSide = base==='slatted'?0:arch;
@@ -183,7 +206,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     add('Reveal spacer',[l,l,lift],'spacer',[inset,w-inset-l].flatMap(x=>
       [inset,d-inset-l].map(y=>[x,y,legHeight,l,l,lift])));
   }
-  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
+  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],desktopCurve?'Template the curved front edge':pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
 
   const accessories=[];
   if (desk && rearShelf && rearShelf!=='no') {
@@ -261,6 +284,12 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
       .map(n=>Number(n.toFixed(2))).join(', '));
     steps.push(`Draw a full-size ${w} x ${d} in rectangle on template stock. With the origin at the lower left and depth measured upward, plot these (width, depth) coordinates in inches: ${coordinates.map(pair=>'('+pair+')').join(' ')}. Fair the dots with a flexible batten, cut and sand the template, then trace it onto the top. Rough-cut outside the line and flush-trim to the template in shallow passes.`);
   }
+  if (desktopCurve) {
+    const stations=desktopFront(desktopCurve,w,d,16).map(([x,y])=>
+      `(${Number(x.toFixed(2))}, ${Number((d-y).toFixed(2))})`
+    );
+    steps.push(`Make a full-size template from the ${w} x ${d} in blank. Each pair gives the distance from the left end and the setback from the straight front edge, in inches: ${stations.join(' ')}. Keep both sides and the rear edge straight. Fair the front marks with a flexible batten. Cut outside the line, sand the template to shape, then use it to flush-trim the desktop in shallow passes.`);
+  }
   if (shapedLegs[legs]) steps.push(legShapingStep(legs,l,legShapeTop,legShapeBottom));
   if (taperStart) steps.push('Mark 10 in above the floor on each leg. On the two outward-facing sides, taper from that mark to leave a 1 x 1 in foot. Keep both inward-facing sides straight and mark the legs as mirrored pairs before cutting.');
   if (clip) steps.push('Mark 1.5 in from each corner along both edges of the top, then cut between those marks to make four 45-degree clips.');
@@ -275,13 +304,13 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     +(shelf?' Dry-fit the shelf before attaching the top. Lower it onto the front and rear rails and glue it in place. In a slatted frame, the side stretchers and slats sit outside the shelf.':''));
   if (apron==='banded' || apron==='ribbed') steps.push('Glue the '+(apron==='banded'?'bands':'ribs')+' to the outward apron faces, 0.5 in above the apron bottoms. '+(apron==='ribbed'?'Space them evenly with equal gaps at both ends, using the separate front/rear and side quantities.':'Keep each band flush with the ends of its apron.'));
   steps.push(lift
-    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top over the frame${pebble?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
-    : `Center the top over the frame${pebble?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
+    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top over the frame${pebble||desktopCurve?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
+    : `Center the top over the frame${pebble||desktopCurve?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
   steps.push(...accessories);
   steps.push('Ease exposed edges, sand and finish according to the product directions.');
-  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,arch,archSide,sculpted,pebble,tenons,curveHeight,lift,toe,taperStart,legShapeTop,legShapeBottom,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
+  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,arch,archSide,sculpted,pebble,desktopCurve,tenons,curveHeight,lift,toe,taperStart,legShapeTop,legShapeBottom,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
     description: finish===spec.finish && Object.keys(variations).every(key=>({legs,top,apron,base})[key]===spec[key])
-      ?spec.description:[variations.legs[legs]+' legs',variations.top[top],variations.base[base]].join(' · ') };
+      ?spec.description:[variations.legs[legs]+' legs',deskTops[top],variations.base[base]].join(' · ') };
 }
 
 function pebblePoint(w,d,angle) {
@@ -323,6 +352,7 @@ function legSections(part,model) {
 
 function footprint(part, model) {
   const {x,y,w,d,group} = part;
+  if (group==='top' && model.desktopCurve) return [[0,0],[w,0],...desktopFront(model.desktopCurve,w,d).reverse()];
   if (group==='top' && model.pebble) return Array.from({length:96},(_,i)=>pebblePoint(w,d,i*Math.PI/48));
   const radius = group==='top'?model.radius:0;
   if (radius) {

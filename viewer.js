@@ -65,8 +65,19 @@ function tableMesh(model) {
       const foot = [[fx,fy],[fx+toe,fy],[fx+toe,fy+toe],[fx,fy+toe]];
       sections.splice(0,1,ring(foot,0),ring(outline,model.taperStart));
     }
-    face([...sections[0]].reverse(),grain,seed);
-    face(sections.at(-1),grain,seed);
+    if (group==='top' && model.desktopCurve) {
+      // Span between the straight rear and curved front so triangles stay inside the concave outline.
+      const front=outline.slice(2).reverse();
+      for(let i=1;i<front.length;i++) {
+        const left=front[i-1], right=front[i];
+        const strip=[[left[0],0],[right[0],0],right,left];
+        face(ring([...strip].reverse(),z),grain,seed);
+        face(ring(strip,z+h),grain,seed);
+      }
+    } else {
+      face([...sections[0]].reverse(),grain,seed);
+      face(sections.at(-1),grain,seed);
+    }
     for (let j=1;j<sections.length;j++) {
       const lower=sections[j-1], upper=sections[j];
       for (const [i,point] of lower.entries()) {
