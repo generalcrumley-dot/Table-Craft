@@ -23,6 +23,7 @@ function sizeText(model) { return [model.w,model.d,model.h].map(inchFraction).jo
 function refresh() {
   current = read();
   viewer.setModel(current);
+  updateFavoriteHeart();
   document.querySelector('#preview-heading').textContent = current.name;
   document.querySelector('#description').textContent = current.description;
   document.querySelector('#size').textContent = sizeText(current);
@@ -115,6 +116,7 @@ function applyPreset() {
 function update() {
   invalidatePlan();
   if (form.matches(':valid')) refresh();
+  else updateFavoriteHeart();
 }
 form.addEventListener('input', event => {
   if (event.target.name==='style') applyPreset();
@@ -209,14 +211,23 @@ document.getElementById('dining-tab').addEventListener('click',()=>switchCategor
 document.getElementById('desk-tab').addEventListener('click',()=>switchCategory('desk'));
 document.getElementById('cubby-tab').addEventListener('click',()=>switchCategory('cubby'));
 shuffleFields.style=Object.keys(styles).filter(key=>!diningStyles.includes(key)&&!deskStyles.includes(key)&&!cubbyStyles.includes(key));
-applyPreset();
-refresh();
-
 const favoritePanel = document.querySelector('#favorites');
 const favoriteList = document.querySelector('#favorite-list');
 const favoriteStatus = document.querySelector('#favorite-status');
 const favoriteButton = document.querySelector('#save-favorite');
 let favoriteDatabase;
+let savedFavoriteIds=new Set();
+
+function favoriteId(settings=Object.fromEntries(new FormData(form))) {
+  return JSON.stringify([category,settings]);
+}
+
+function updateFavoriteHeart() {
+  const saved=form.matches(':valid') && savedFavoriteIds.has(favoriteId());
+  favoriteButton.setAttribute('aria-pressed',String(saved));
+  favoriteButton.querySelector('span').textContent=saved?'♥':'♡';
+  favoriteButton.title=saved?'Remove from favorites':'Favorite this design';
+}
 
 function openFavoriteDatabase() {
   if (!favoriteDatabase) {
@@ -254,12 +265,16 @@ function recallFavorite(favorite) {
   switchCategory(favorite.category);
   for (const [name,value] of Object.entries(favorite.settings)) form.elements[name].value=value;
   update();
+  favoritePanel.open=false;
+  favoritePanel.querySelector('summary').focus();
   favoriteStatus.textContent='Loaded '+styles[favorite.settings.style].name+'.';
 }
 
 async function showFavorites() {
   try {
     const favorites=await accessFavorites('readonly',store=>store.getAll());
+    savedFavoriteIds=new Set(favorites.map(favorite=>favorite.id));
+    updateFavoriteHeart();
     favoriteList.replaceChildren();
     if (!favorites.length) {
       const empty=document.createElement('li');
@@ -318,20 +333,33 @@ async function showFavorites() {
 favoritePanel.addEventListener('toggle',()=>{
   if (favoritePanel.open) showFavorites();
 });
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && favoritePanel.open) {
+    favoritePanel.open=false;
+    favoritePanel.querySelector('summary').focus();
+  }
+});
 favoriteButton.addEventListener('click',async()=>{
   if (!form.reportValidity()) return;
   const settings=Object.fromEntries(new FormData(form));
-  const id=JSON.stringify([category,settings]);
+  const id=favoriteId(settings);
   const favorite={id,category,settings,savedAt:Date.now()};
+  const remove=savedFavoriteIds.has(id);
   favoriteButton.disabled=true;
   try {
-    await accessFavorites('readwrite',store=>store.put(favorite));
+    await accessFavorites('readwrite',store=>remove?store.delete(id):store.put(favorite));
+    if (remove) savedFavoriteIds.delete(id);
+    else savedFavoriteIds.add(id);
+    updateFavoriteHeart();
     if (favoritePanel.open) await showFavorites();
-    else favoritePanel.open=true;
-    favoriteStatus.textContent='Favorite saved.';
+    favoriteStatus.textContent=remove?'Favorite removed.':'Favorite saved.';
   } catch(error) {
-    favoriteStatus.textContent='Could not save this favorite on this device.';
+    favoriteStatus.textContent=remove?'Could not remove this favorite.':'Could not save this favorite on this device.';
   } finally {
     favoriteButton.disabled=false;
   }
 });
+
+applyPreset();
+refresh();
+showFavorites().finally(()=>{favoriteButton.disabled=false;});

@@ -5,33 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f5ef">
 <title>Tablecraft Studio</title>
-<link rel="stylesheet" href="style.css?v=mahogany">
+<link rel="stylesheet" href="style.css?v=favorite-heart">
 <script defer src="jspdf.min.js"></script>
 <script defer src="plans.js?v=mahogany"></script>
 <script defer src="viewer.js?v=mahogany"></script>
-<script defer src="app.js?v=blueprint-supplies"></script>
+<script defer src="app.js?v=favorite-heart"></script>
 <style>.styles label[hidden],#desk-accessories[hidden]{display:none!important}</style>
 </head>
 <body>
-<header class="mast"><div class="mast-inner"><a class="brand" href="./" aria-label="Tablecraft Studio home"><span class="logo" aria-hidden="true">▰</span> Tablecraft <span>Studio</span></a><a id="apk" class="install" href="https://github.com/generalcrumley-dot/Table-Craft/releases/download/tablecraft-latest/tablecraft.apk" hidden>Download Android app ↓</a></div></header>
+<header class="mast"><div class="mast-inner"><a class="brand" href="./" aria-label="Tablecraft Studio home"><span class="logo" aria-hidden="true">▰</span> Tablecraft <span>Studio</span></a><details id="favorites" class="favorites">
+<summary class="secondary">Favorites</summary>
+<div class="favorites-panel">
+<p class="helper">Saved on this device.</p>
+<ul id="favorite-list"></ul>
+</div>
+</details></div></header>
 <main>
 <section class="intro"><div class="eyebrow">THE WOODWORKING STUDIO</div><h1 id="category-heading">Design your end table.</h1><p>Choose a silhouette, customize the details, and turn your design into a woodworking plan.</p></section>
 <nav aria-label="Table category" style="display:flex;gap:12px;margin:0 0 20px;flex-wrap:wrap"><button type="button" class="primary" id="end-tab" aria-pressed="true">End Tables</button><button type="button" class="secondary" id="dining-tab" aria-pressed="false">Dining Tables</button><button type="button" class="secondary" id="desk-tab" aria-pressed="false">Custom Desks</button><button type="button" class="secondary" id="cubby-tab" aria-pressed="false">Cubby Shelves</button></nav>
 <div class="workspace">
 <section class="visual" aria-labelledby="preview-heading">
-<div class="scene"><canvas id="render" width="1200" height="840" role="img" tabindex="0" aria-describedby="orbit-instructions" aria-label="Rotatable wooden end table"></canvas><span class="badge"><i></i> 3D PREVIEW</span><button id="picture" class="picture" type="button" aria-label="Save table picture" title="Save table picture">↓</button><span id="orbit-instructions" class="orbit-hint">Drag to rotate<span class="sr-only">. You can also use the arrow keys.</span></span><button id="reset-view" class="reset-view" type="button" title="Reset 3D view" aria-label="Reset 3D view">↺</button></div>
-<div class="caption"><div><h2 id="preview-heading">The Foundry</h2><p id="description"></p></div><span id="size" class="size"></span></div>
+<div class="scene"><canvas id="render" width="1200" height="840" role="img" tabindex="0" aria-describedby="orbit-instructions" aria-label="Rotatable wooden end table"></canvas><span class="badge"><i></i> 3D PREVIEW</span><button id="save-favorite" class="favorite-heart" type="button" disabled aria-label="Favorite this design" aria-pressed="false" title="Favorite this design"><span aria-hidden="true">♡</span></button><span id="orbit-instructions" class="orbit-hint">Drag to rotate<span class="sr-only">. You can also use the arrow keys.</span></span><button id="reset-view" class="reset-view" type="button" title="Reset 3D view" aria-label="Reset 3D view">↺</button></div>
+<div class="caption"><div><h2 id="preview-heading">The Foundry</h2><p id="description"></p><p id="favorite-status" role="status"></p></div><span id="size" class="size"></span></div>
 </section>
 <form class="settings" id="settings">
 <div class="settings-head"><h2>Make it yours</h2><button type="button" id="shuffle-all" class="shuffle-all">Shuffle all <span aria-hidden="true">⤨</span></button></div>
-<div class="favorites">
-<button type="button" class="secondary" id="save-favorite">Save to favorites</button>
-<details id="favorites"><summary>Favorites</summary>
-<p class="helper">Saved on this device.</p>
-<ul id="favorite-list"></ul>
-</details>
-<p id="favorite-status" class="helper" role="status"></p>
-</div>
 <fieldset><legend>Table style <button type="button" class="shuffle" data-shuffle="style" aria-label="Shuffle table style" title="Shuffle table style">⤨</button></legend><div class="styles">
 <label><input type="radio" name="style" value="foundry" checked><span><strong>Foundry</strong><small>Open base</small></span></label>
 <label><input type="radio" name="style" value="ledge"><span><strong>Ledge</strong><small>Lower shelf</small></span></label>
@@ -82,7 +80,7 @@
 <div class="dimension"><div class="control-label"><label for="depth">Depth</label><button type="button" class="shuffle" data-shuffle="depth" aria-label="Shuffle depth" title="Shuffle depth">⤨</button></div><input id="depth" type="number" name="depth" min="14" max="30" step=".25" value="20" required></div>
 <div class="dimension"><div class="control-label"><label for="height">Height</label><button type="button" class="shuffle" data-shuffle="height" aria-label="Shuffle height" title="Shuffle height">⤨</button></div><input id="height" type="number" name="height" min="15" max="30" step=".25" value="22" required></div>
 </div></fieldset>
-<div class="actions"><button class="secondary" type="submit" id="generate">Generate picture <span aria-hidden="true">↻</span></button><button class="primary" type="submit" id="blueprint">Create blueprint <span aria-hidden="true">→</span></button></div>
+<div class="actions"><button class="secondary" type="submit" id="generate">Generate picture <span aria-hidden="true">↻</span></button><button class="primary" type="submit" id="blueprint">Create blueprint <span aria-hidden="true">→</span></button><button id="picture" type="button" class="secondary">Save picture <span aria-hidden="true">↓</span></button></div>
 <p class="helper">Includes dimensioned drawings, a cut list, a supply list and assembly steps.</p>
 </form>
 </div>
@@ -97,6 +95,6 @@
 </section>
 <p id="status" class="sr-only" role="status"></p>
 </main>
-<footer>TABLECRAFT STUDIO <span>Designed to be built.</span><a id="source" href="./tablecraft-source.zip" download hidden>Source project ↓</a></footer>
+<footer>TABLECRAFT STUDIO <span>Designed to be built.</span><a id="apk" class="install" href="https://github.com/generalcrumley-dot/Table-Craft/releases/download/tablecraft-latest/tablecraft.apk" hidden>Download Android app ↓</a><a id="source" href="./tablecraft-source.zip" download hidden>Source project ↓</a></footer>
 </body>
 </html>
