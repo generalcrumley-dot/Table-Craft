@@ -587,6 +587,48 @@ function svgDrawing(items, view) {
   return svg;
 }
 
+function blueprintSupplies(model) {
+  const items=[];
+  const hasGroup=group=>model.parts.some(part=>part.group===group);
+  if (model.cabinet) {
+    items.push(
+      '3/4 in cabinet-grade plywood for the sides, dividers, shelves and any curved valances.',
+      '1/4 in plywood for the cabinet back.',
+      'Cabinet screws or dowels for assembling the panels, plus rated wall anti-tip hardware.'
+    );
+    if (model.legs!=='none') items.push('Hardwood for four feet and their mounting blocks, plus four sets of load-rated furniture-leg hardware.');
+  } else {
+    const {qty,dimensions:[length,width]}=model.cuts.find(cut=>cut.name==='Leg');
+    items.push(
+      `Hardwood for ${qty} leg blanks, each ${inchFraction(length)} in long by ${inchFraction(width)} in square at finished size. Allow extra stock for milling.`,
+      `${inchFraction(model.t)} in finished-thickness glued-up hardwood or furniture-grade plywood for the top.`,
+      `${inchFraction(model.board)} in finished-thickness stock for the aprons and any rails or slats in the cut list.`
+    );
+    if (model.shelf) items.push(`${inchFraction(model.board)} in plywood for the lower shelf.`);
+    if (hasGroup('trimX') || hasGroup('trimY')) items.push('1/4 in hardwood stock for the apron trim.');
+    if (model.tenons) {
+      items.push('Hardwood for eight loose tenons, or eight matching ready-made tenons, plus a straight router bit sized to the mortises.');
+    }
+    if (!model.tenons || hasGroup('railX') || hasGroup('railY')) items.push('Pocket-hole screws matched to the jig and stock thickness.');
+    if (model.base==='slatted') items.push('Dowels sized to the side slats, one for each end of each slat.');
+    items.push(model.lift
+      ? 'Stock for four reveal spacers, slotted tabletop brackets, and matching spacer and tabletop screws.'
+      : 'Tabletop fasteners with matching screws. Use movement-compatible fasteners for a solid-wood top.');
+    if (hasGroup('rearShelf') || model.parts.some(part=>part.hutch)) {
+      items.push('3/4 in cabinet plywood for the hutch and 1/4 in plywood for its back. Include cabinet screws or dowels and movement-compatible mounting fasteners.');
+      if (model.parts.some(part=>part.hutch)) items.push('Rated wall anti-tip hardware for the desk and hutch assembly.');
+    }
+    const drawers=model.parts.filter(part=>part.group==='accessory' && part.name.endsWith(' drawer face')).length;
+    if (drawers) items.push(`3/4 in stock for drawer faces and supports, 1/2 in stock for drawer boxes, and 1/4 in plywood for bottoms. Include ${drawers} pair${drawers===1?'':'s'} of side-mount slides, ${drawers} drawer pull${drawers===1?'':'s'}, and matching mounting screws.`);
+    if (model.parts.some(part=>part.group==='accessory' && part.name==='Keyboard tray')) {
+      items.push('3/4 in stock for the keyboard tray and cleats, one pair of compatible keyboard-tray slides, and matching mounting screws.');
+    }
+  }
+  if (model.pebble || model.desktopCurve || hasGroup('cubbyFret')) items.push('MDF or plywood scrap for full-size curve templates.');
+  items.push('Wood glue, sandpaper, and your chosen finish.');
+  return items;
+}
+
 function blueprintPdf(model) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit:'pt', format:'letter', compress:true });
@@ -663,8 +705,20 @@ function blueprintPdf(model) {
   type(10);
   doc.text(doc.splitTextToSize('Orient apron and rail dimensions as length x height x thickness. Dimensions are finished sizes. For parts that fit between other pieces, verify the fit against the assembled frame before cutting. The tabletop is listed as width x depth x thickness.',532),left,y+10);
   doc.addPage();
+  header('SUPPLY LIST');
+  y=146;
+  for (const supply of blueprintSupplies(model)) {
+    type(11);
+    const lines=doc.splitTextToSize(supply,500);
+    doc.text('-',left,y);
+    doc.text(lines,left+14,y);
+    y+=lines.length*13+9;
+  }
+  type(10);
+  doc.text(doc.splitTextToSize('Use the cut list for finished part sizes and quantities. Allow extra stock for milling, saw cuts and defects.',532),left,y+6);
+  doc.addPage();
   header('ASSEMBLY');
-  y = 146;
+  y=146;
   for (const [index,step] of model.steps.entries()) {
     type(11);
     const lines = doc.splitTextToSize(step,500);
@@ -679,23 +733,6 @@ function blueprintPdf(model) {
     doc.text(lines,left+28,y);
     y += lines.length*13+17;
   }
-  if (y > 680) {
-    doc.addPage();
-    header('ASSEMBLY CONTINUED');
-    y=146;
-  }
-  type(13,true);
-  doc.text('Hardware and supplies', left,y+9);
-  type(11);
-  const materials = model.cabinet?['cabinet screws or dowels','wood glue','rated anti-tip hardware','sandpaper','finish']:[model.tenons?'straight router bit and wood glue':'pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
-  if (model.parts.some(p=>p.hutch)) materials.push('hutch cabinet screws or dowels, wood glue, movement-compatible mounting fasteners and rated anti-tip hardware');
-  if (model.cabinet && model.legs!=='none') materials.push('hardwood mounting blocks and load-rated furniture-leg hardware');
-  if (model.parts.some(p=>p.group==='accessory')) materials.push('compatible drawer or keyboard slides, mounting screws and drawer pulls as applicable');
-  if (model.tenons && model.base!=='open') materials.push('pocket-hole screws for the lower frame');
-  if (model.shelf || model.base==='slatted' || ['banded','ribbed'].includes(model.apron)) materials.push('wood glue');
-  if (model.base==='slatted') materials.push('centered dowels for side slats');
-  type(11);
-  doc.text(doc.splitTextToSize(materials.join(', ')+'.',532),left,y+29);
   const pages = doc.getNumberOfPages();
   for (let page=1;page<=pages;page++) {
     doc.setPage(page);

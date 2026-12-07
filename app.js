@@ -42,11 +42,13 @@ function showPlan() {
     for (const value of [cut.name,cut.qty,cut.dimensions.map(inchFraction).join(' × ')+(cut.note?' · '+cut.note:'')]) row.insertCell().textContent=value;
     return row;
   }));
-  document.querySelector('#steps').replaceChildren(...current.steps.map(step => {
-    const li = document.createElement('li');
-    li.textContent=step;
-    return li;
-  }));
+  for (const [selector,items] of [['#supplies',blueprintSupplies(current)],['#steps',current.steps]]) {
+    document.querySelector(selector).replaceChildren(...items.map(text=>{
+      const li=document.createElement('li');
+      li.textContent=text;
+      return li;
+    }));
+  }
   plan.hidden = false;
   plan.focus({preventScroll:true});
   plan.scrollIntoView({behavior:'smooth',block:'start'});
