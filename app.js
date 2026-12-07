@@ -173,7 +173,7 @@ function switchCategory(next) {
   const ranges=cubby?{width:[18,60,36],depth:[10,20,14],height:[18,72,36]}:desk?{width:[36,72,48],depth:[20,36,24],height:[28,32,30]}:dining?{width:[48,96,72],depth:[30,44,36],height:[28,32,30]}:{width:[14,30,20],depth:[14,30,20],height:[15,30,22]};
   for(const [key,[min,max,value]] of Object.entries(ranges)) { const input=form.elements[key]; input.min=min;input.max=max;input.value=value;shuffleFields[key]=Array.from({length:Math.floor((max-min)/2)+1},(_,i)=>min+i*2); }
   shuffleFields.style=allowed;
-  const categoryOptions={...variations,legs:cubby?cubbyLegs:variations.legs,top:desk?deskTops:variations.top};
+  const categoryOptions={...variations,legs:cubby?cubbyLegs:variations.legs,top:desk?deskTops:dining?diningTops:variations.top};
   for(const key of ['legs','top']) {
     form.elements[key].replaceChildren(...Object.entries(categoryOptions[key]).map(([value,label])=>new Option(label,value)));
   }

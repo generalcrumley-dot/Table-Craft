@@ -14,9 +14,13 @@ const styles = {
 Object.assign(styles, {
   harvest:{name:'The Harvest',description:'A rectangular dining table with substantial legs.',legs:'thick',top:'slab',apron:'plain',base:'open',finish:'oak',inset:2,dimensions:{width:72,depth:36,height:30}},
   gathering:{name:'The Gathering',description:'A rounded dining table with tapered legs.',legs:'tapered',top:'roundedSlab',apron:'arched',base:'open',finish:'walnut',inset:2,dimensions:{width:60,depth:36,height:30}},
-  banquet:{name:'The Banquet',description:'A long dining table with sculpted legs and loose-tenon joinery.',legs:'sculpted',top:'clipped',apron:'deep',base:'open',finish:'cherry',inset:3,dimensions:{width:84,depth:40,height:30}}
+  banquet:{name:'The Banquet',description:'A long dining table with sculpted legs and loose-tenon joinery.',legs:'sculpted',top:'clipped',apron:'deep',base:'open',finish:'cherry',inset:3,dimensions:{width:84,depth:40,height:30}},
+  riverstone:{name:'The Riverstone',description:'An organic cherry table with four unequal corner curves, sculpted legs and arched aprons.',legs:'sculpted',top:'riverstone',apron:'arched',base:'open',finish:'cherry',dimensions:{width:72,depth:38,height:30}},
+  ovalhouse:{name:'The Racetrack',description:'A long oak table with semicircular ends and tapered legs.',legs:'tapered',top:'racetrack',apron:'plain',base:'open',finish:'oak',dimensions:{width:78,depth:38,height:30}},
+  horizon:{name:'The Horizon',description:'A modern maple table with a floating rounded top, chamfered legs and a slim reveal.',legs:'chamfered',top:'roundedFloating',apron:'plain',base:'open',finish:'maple',inset:2,dimensions:{width:72,depth:36,height:30}},
+  facet:{name:'The Facet',description:'A modern walnut table with clipped corners, octagonal legs and a banded apron.',legs:'octagonal',top:'clipped',apron:'banded',base:'open',finish:'walnut',inset:2,dimensions:{width:66,depth:34,height:30}}
 });
-const diningStyles=['harvest','gathering','banquet'];
+const diningStyles=['harvest','gathering','banquet','riverstone','ovalhouse','horizon','facet'];
 Object.assign(styles, {
   scribe:{name:'The Scribe',description:'A simple writing desk with tapered legs and an open knee space.',legs:'tapered',top:'square',apron:'plain',base:'open',finish:'oak',inset:2,dimensions:{width:48,depth:24,height:30}},
   studio:{name:'The Studio',description:'A generous work surface with block legs and a rounded slab.',legs:'thick',top:'roundedSlab',apron:'plain',base:'open',finish:'maple',inset:2,dimensions:{width:60,depth:30,height:30}},
@@ -136,6 +140,8 @@ const variations = {
   base: {open:'Open', shelf:'Solid shelf', stretchers:'Low stretchers', slatted:'Slatted sides + shelf'}
 };
 
+const diningTops = {...variations.top,riverstone:'Asymmetric rounded slab',racetrack:'Racetrack slab'};
+
 const curvedDesktops = {
   crescent:{label:'Crescent scoop',lobes:[[.1,.9,1]]},
   wave:{label:'Double wave',lobes:[[.06,.54,.7],[.46,.94,1]]},
@@ -169,12 +175,18 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   const spec = styles[style];
   const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style) || deskStyles.includes(style);
   const desk = deskStyles.includes(style);
-  const dining = diningStyles.includes(style) || desk;
+  const diningTable = diningStyles.includes(style);
+  const dining = diningTable || desk;
+  // Corner radii are ordered rear right, front right, front left, rear left.
+  const cornerRadii = diningTable && top==='racetrack' ? Array(4).fill(d/2)
+    : diningTable && top==='riverstone' ? [.42,.23,.37,.14].map(fraction=>Math.round(d*fraction*4)/4)
+    : null;
+  const curveInset = cornerRadii ? Math.ceil((Math.max(...cornerRadii)*(1-Math.SQRT1_2)+.5)*4)/4 : 0;
   const desktopCurve=desk ? curvedDesktops[top] : undefined;
   const l = dining ? (legs==='thick'?3.5:3) : sculpted?2.25:legs==='thick'?2.5:legs==='tapered'?2:1.5;
-  const t = desktopCurve || ['slab','roundedSlab','pebble'].includes(top)?1:.75, lift = ['floating','roundedFloating'].includes(top)?.375:0;
+  const t = desktopCurve || cornerRadii || ['slab','roundedSlab','pebble'].includes(top)?1:.75, lift = ['floating','roundedFloating'].includes(top)?.375:0;
   const a = ['deep','ribbed'].includes(apron)?4:3.5;
-  const inset = desktopCurve?4:pebble?Math.max(spec.inset || 1,3):spec.inset || 1, board = dining?1.25:.75, rail = 2.5, shelfTop = 6;
+  const inset = Math.max(spec.inset || 1,desktopCurve?4:0,pebble?3:0,curveInset), board = dining?1.25:.75, rail = 2.5, shelfTop = 6;
   const radius = top.startsWith('rounded')?Math.min(4.5,3*inset-.25):0;
   const arch = apron==='arched'?1:0;
   const archSide = base==='slatted'?0:arch;
@@ -248,7 +260,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     add('Reveal spacer',[l,l,lift],'spacer',[inset,w-inset-l].flatMap(x=>
       [inset,d-inset-l].map(y=>[x,y,legHeight,l,l,lift])));
   }
-  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],desktopCurve?'Template curved edges':pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
+  add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],cornerRadii?'Lay out rounded outline':desktopCurve?'Template curved edges':pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
 
   const accessories=[];
   if (desk && rearShelf && rearShelf!=='no') {
@@ -338,6 +350,13 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   if (shapedLegs[legs]) steps.push(legShapingStep(legs,l,legShapeTop,legShapeBottom));
   if (taperStart) steps.push('Mark 10 in above the floor on each leg. On the two outward-facing sides, taper from that mark to leave a 1 x 1 in foot. Keep both inward-facing sides straight and mark the legs as mirrored pairs before cutting.');
   if (clip) steps.push('Mark 1.5 in from each corner along both edges of the top, then cut between those marks to make four 45-degree clips.');
+  if (cornerRadii) {
+    if (top==='racetrack') {
+      steps.push(`Mark the line halfway across the blank depth. Mark the two arc centers on this line, each ${d/2} in from its nearest end. Strike a ${d/2} in radius semicircle at each end and keep the long edges tangent and straight between them. Cut to the waste side and fair both ends to the lines.`);
+    } else {
+      steps.push(`On the rectangular blank, mark these corner radii in inches: rear right ${cornerRadii[0]}, front right ${cornerRadii[1]}, front left ${cornerRadii[2]}, rear left ${cornerRadii[3]}. At each corner mark its center one radius in from both edges. Draw the quarter-circle tangent to the edges, cut to the waste side and fair to the line.`);
+    }
+  }
   if (radius) steps.push(`Round the four tabletop corners to a ${radius} in radius. Mark the arc center that same distance in from both adjacent edges, then draw a quarter-circle tangent to the edges. Cut to the waste side and sand to the line.`);
   if (arch) steps.push(`Shape the lower edge of the front and rear aprons${archSide?' and both side aprons':''}. Leave the first and last 1.25 in flat for the joints. Divide the span between those marks into quarters. Mark rises of 0, 0.75, 1, 0.75 and 0 in from the lower edge. Fair a smooth curve through the marks, cut and sand to the line.`);
   if (tenons) steps.push('Route one 0.25 x 1.25 in mortise 0.625 in deep in each apron end and its mating leg. Center the mortise through the apron thickness and mark its center 1.75 in below the apron top. Route the leg mortises while the blanks are square, before sculpting. Round the tenon edges to fit the router-bit corners and dry-fit each joint.');
@@ -348,14 +367,15 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   if (shelf || sideRails) steps.push('Set lower rail tops 5.25 in above the floor. Each rail’s inward-facing edge aligns with the inward-facing leg edges. Pocket-screw rails between legs.'
     +(shelf?' Dry-fit the shelf before attaching the top. Lower it onto the front and rear rails and glue it in place. In a slatted frame, the side stretchers and slats sit outside the shelf.':''));
   if (apron==='banded' || apron==='ribbed') steps.push('Glue the '+(apron==='banded'?'bands':'ribs')+' to the outward apron faces, 0.5 in above the apron bottoms. '+(apron==='ribbed'?'Space them evenly with equal gaps at both ends, using the separate front/rear and side quantities.':'Keep each band flush with the ends of its apron.'));
+  if (cornerRadii) steps.push(`On the underside of the tabletop blank, mark a frame reference rectangle ${inset} in in from each original edge. Align the outside of the legs and aprons to those marks when fitting the frame.`);
   steps.push(lift
-    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top over the frame${pebble||desktopCurve?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
-    : `Center the top over the frame${pebble||desktopCurve?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
+    ? `Fasten the four reveal spacers over the legs, flush with the leg edges. Center the top over the frame${pebble||desktopCurve||cornerRadii?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it with slotted tabletop brackets mounted to the aprons and spaced off the frame by 0.375 in. Use short screws and account for wood movement with a solid top.`
+    : `Center the top over the frame${pebble||desktopCurve||cornerRadii?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
   steps.push(...accessories);
   steps.push('Ease exposed edges, sand and finish according to the product directions.');
-  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,arch,archSide,sculpted,pebble,desktopCurve,tenons,curveHeight,lift,toe,taperStart,legShapeTop,legShapeBottom,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
+  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,cornerRadii,arch,archSide,sculpted,pebble,desktopCurve,tenons,curveHeight,lift,toe,taperStart,legShapeTop,legShapeBottom,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
     description: finish===spec.finish && Object.keys(variations).every(key=>({legs,top,apron,base})[key]===spec[key])
-      ?spec.description:[variations.legs[legs]+' legs',deskTops[top],variations.base[base]].join(' · ') };
+      ?spec.description:[variations.legs[legs]+' legs',(diningTable?diningTops:deskTops)[top],variations.base[base]].join(' · ') };
 }
 
 function pebblePoint(w,d,angle) {
@@ -403,13 +423,15 @@ function footprint(part, model) {
     return [...back,...front.reverse()];
   }
   if (group==='top' && model.pebble) return Array.from({length:96},(_,i)=>pebblePoint(w,d,i*Math.PI/48));
-  const radius = group==='top'?model.radius:0;
-  if (radius) {
-    const centers = [[x+w-radius,y+radius],[x+w-radius,y+d-radius],[x+radius,y+d-radius],[x+radius,y+radius]];
+  const radii=group==='top' && (model.cornerRadii || (model.radius && Array(4).fill(model.radius)));
+  if (radii) {
+    const [rr,fr,fl,rl]=radii;
+    const centers=[[x+w-rr,y+rr],[x+w-fr,y+d-fr],[x+fl,y+d-fl],[x+rl,y+rl]];
     return centers.flatMap(([cx,cy],corner)=>Array.from({length:13},(_,step)=>{
       const angle=(corner-1+step/12)*Math.PI/2;
+      const radius=radii[corner];
       return [cx+radius*Math.cos(angle),cy+radius*Math.sin(angle)];
-    }));
+    })).filter((point,index,points)=>index===0 || Math.hypot(point[0]-points[index-1][0],point[1]-points[index-1][1])>1e-8);
   }
   const c = group==='top'?model.clip:0;
   return c?[[x+c,y],[x+w-c,y],[x+w,y+c],[x+w,y+d-c],[x+w-c,y+d],[x+c,y+d],[x,y+d-c],[x,y+c]]
