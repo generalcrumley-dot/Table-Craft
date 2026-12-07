@@ -7,16 +7,16 @@
 <title>Tablecraft Studio</title>
 <link rel="stylesheet" href="style.css?v=favorites">
 <script defer src="jspdf.min.js"></script>
-<script defer src="plans.js?v=blueprint-supplies"></script>
+<script defer src="plans.js?v=chairs"></script>
 <script defer src="viewer.js?v=favorites"></script>
-<script defer src="app.js?v=blueprint-supplies"></script>
+<script defer src="app.js?v=chairs"></script>
 <style>.styles label[hidden],#desk-accessories[hidden]{display:none!important}</style>
 </head>
 <body>
 <header class="mast"><div class="mast-inner"><a class="brand" href="./" aria-label="Tablecraft Studio home"><span class="logo" aria-hidden="true">▰</span> Tablecraft <span>Studio</span></a><a id="apk" class="install" href="https://github.com/generalcrumley-dot/Table-Craft/releases/download/tablecraft-latest/tablecraft.apk" hidden>Download Android app ↓</a></div></header>
 <main>
 <section class="intro"><div class="eyebrow">THE WOODWORKING STUDIO</div><h1 id="category-heading">Design your end table.</h1><p>Choose a silhouette, customize the details, and turn your design into a woodworking plan.</p></section>
-<nav aria-label="Table category" style="display:flex;gap:12px;margin:0 0 20px;flex-wrap:wrap"><button type="button" class="primary" id="end-tab" aria-pressed="true">End Tables</button><button type="button" class="secondary" id="dining-tab" aria-pressed="false">Dining Tables</button><button type="button" class="secondary" id="desk-tab" aria-pressed="false">Custom Desks</button><button type="button" class="secondary" id="cubby-tab" aria-pressed="false">Cubby Shelves</button></nav>
+<nav aria-label="Table category" style="display:flex;gap:12px;margin:0 0 20px;flex-wrap:wrap"><button type="button" class="primary" id="end-tab" aria-pressed="true">End Tables</button><button type="button" class="secondary" id="dining-tab" aria-pressed="false">Dining Tables</button><button type="button" class="secondary" id="desk-tab" aria-pressed="false">Custom Desks</button><button type="button" class="secondary" id="cubby-tab" aria-pressed="false">Cubby Shelves</button><button type="button" class="secondary" id="chair-tab" aria-pressed="false">Chairs</button></nav>
 <div class="workspace">
 <section class="visual" aria-labelledby="preview-heading">
 <div class="scene"><canvas id="render" width="1200" height="840" role="img" tabindex="0" aria-describedby="orbit-instructions" aria-label="Rotatable wooden end table"></canvas><span class="badge"><i></i> 3D PREVIEW</span><button id="picture" class="picture" type="button" aria-label="Save table picture" title="Save table picture">↓</button><span id="orbit-instructions" class="orbit-hint">Drag to rotate<span class="sr-only">. You can also use the arrow keys.</span></span><button id="reset-view" class="reset-view" type="button" title="Reset 3D view" aria-label="Reset 3D view">↺</button></div>
@@ -67,6 +67,11 @@
 <label hidden><input type="radio" name="style" value="library" disabled><span><strong>The Library</strong><small>Twelve cubbies in a wide grid</small></span></label>
 <label hidden><input type="radio" name="style" value="gallery" disabled><span><strong>The Gallery</strong><small>Wide display shelves flanked by smaller cubbies</small></span></label>
 <label hidden><input type="radio" name="style" value="folio" disabled><span><strong>The Folio</strong><small>Tall open bay beside four smaller cubbies</small></span></label>
+<label hidden><input type="radio" name="style" value="deskchair" disabled><span><strong>Standard Desk Chair</strong><small>Upright wooden chair</small></span></label>
+<label hidden><input type="radio" name="style" value="petalchair" disabled><span><strong>The Petal</strong><small>Curved cherry crest and seat</small></span></label>
+<label hidden><input type="radio" name="style" value="covechair" disabled><span><strong>The Cove</strong><small>Low, curved ash back</small></span></label>
+<label hidden><input type="radio" name="style" value="linechair" disabled><span><strong>The Line</strong><small>Modern walnut ladder back</small></span></label>
+<label hidden><input type="radio" name="style" value="adirondack" disabled><span><strong>Adirondack Chair</strong><small>Slatted outdoor lounge chair</small></span></label>
 </div></fieldset>
 <fieldset><legend>Design details</legend><div id="details" class="details"></div></fieldset>
 <fieldset id="desk-accessories" hidden disabled><legend>Desk accessories</legend><div class="details"><div><label for="drawers">Drawers</label><select id="drawers" name="drawers"><option value="none">None</option><option value="left">Left drawer</option><option value="right">Right drawer</option><option value="both">Both sides</option></select></div><div><label for="keyboard">Pull-out keyboard tray</label><select id="keyboard" name="keyboard"><option value="no">None</option><option value="yes">Include tray</option></select></div><div><label for="rearShelf">Rear desktop hutch</label><select id="rearShelf" name="rearShelf"><option value="cubby" selected>Classic pigeonhole cubbies</option><option value="open">Wide two-tier shelves</option><option value="asymmetric">Asymmetric organizer</option><option value="stepped">Stepped mid-century shelves</option><option value="riser">Low monitor riser</option><option value="no">None</option></select></div></div></fieldset><fieldset><legend>Wood finish <button type="button" class="shuffle" data-shuffle="finish" aria-label="Shuffle wood finish" title="Shuffle wood finish">⤨</button></legend><div class="finishes">

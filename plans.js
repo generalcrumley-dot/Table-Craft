@@ -44,6 +44,130 @@ Object.assign(styles, {
   datum:{name:'The Datum',description:'A modern maple desk with a rounded floating top, chamfered legs and a clean apron.',legs:'chamfered',top:'roundedFloating',apron:'plain',base:'open',finish:'maple',inset:2, rearShelf:'no',dimensions:{width:56,depth:26,height:30}}
 });
 const deskStyles=['scribe','studio','executive','tidal','drift','willow','datum'];
+const chairPresets = {
+  deskchair:{name:'Standard Desk Chair',description:'A fixed-height wooden desk chair with an upright slatted back.',finish:'oak',dimensions:{width:20,depth:21,height:34}},
+  petalchair:{name:'The Petal',description:'A rounded cherry seat and a high, petal-shaped crest.',finish:'cherry',dimensions:{width:21,depth:22,height:35},crest:true,radius:3},
+  covechair:{name:'The Cove',description:'A curved low ash backrest paired with a softly rounded seat.',finish:'ash',dimensions:{width:23,depth:23,height:32},crest:true,radius:4,lowBack:true},
+  linechair:{name:'The Line',description:'A modern walnut chair with a square seat and broad horizontal back rails.',finish:'walnut',dimensions:{width:20,depth:21,height:33},ladder:true},
+  adirondack:{name:'Adirondack Chair',description:'A low outdoor chair with a sloping slatted seat, raked fan back and wide arms.',finish:'oak',dimensions:{width:30,depth:34,height:36},outdoor:true}
+};
+const chairStyles=Object.keys(chairPresets);
+Object.assign(styles,chairPresets);
+
+function chairDesign(style,finish,w,d,h) {
+  const spec=chairPresets[style];
+  const outdoor=Boolean(spec.outdoor);
+  const parts=[],cuts=[];
+  const add=(name,dimensions,boxes,note)=>{
+    cuts.push({name,qty:boxes.length,dimensions,note});
+    parts.push(...boxes.map(([x,y,z,w,d,h,shape])=>({x,y,z,w,d,h,name,...shape})));
+  };
+  const t=.75, leg=outdoor?2:1.5, seatHeight=outdoor?15:18;
+  const inset=outdoor?3:1.25, rear=outdoor?d/4:1.25, front=d-1.25;
+  const seatWidth=outdoor?w-2*inset:w;
+  const x=outdoor?inset:0;
+  const drop=outdoor?3:0;
+  const rearSeat=seatHeight-drop;
+  const run=front-rear;
+  const slope=drop/run;
+  const slopeLength=Math.hypot(run,drop);
+  const rake=outdoor?(1-rear)/(h-rearSeat):0;
+  const backHeight=h-rearSeat;
+  const postX=[inset,w-inset-leg];
+  const backRise=outdoor?backHeight-2:backHeight;
+  add('Front leg',[seatHeight,leg,leg],postX.map(x=>[x,front-leg,0,leg,leg,seatHeight]));
+  add('Rear leg',[rearSeat,leg,leg],postX.map(x=>[x,rear,0,leg,leg,rearSeat]));
+  add('Seat side rail',[slopeLength,3,t],postX.map(x=>[x,rear,rearSeat-3,t,run,3,{slope}]),outdoor?'Scribe sloped rail ends in place':undefined);
+  const insideWidth=w-2*(inset+leg);
+  add('Front seat rail',[insideWidth,3,t],[[inset+leg,front-t,seatHeight-3,insideWidth,t,3]]);
+  add('Rear seat rail',[insideWidth,3,t],[[inset+leg,rear,rearSeat-3,insideWidth,t,3]]);
+  if (outdoor) {
+    const pitch=run/7, slat=pitch-.25;
+    add('Seat slat',[seatWidth,slat,t],Array.from({length:7},(_,i)=>[x,rear+i*pitch+.125,rearSeat+slope*(i*pitch+.125),seatWidth,slat,t,{slope}]));
+  } else {
+    add('Seat panel',[w,d,t],[[0,0,seatHeight,w,d,t,{seatRadius:spec.radius || 0}]],spec.radius?`Round corners to R${spec.radius} in`:undefined);
+  }
+  add('Back post',[Math.hypot(backRise,rake*backRise),leg,leg],postX.map(x=>[x,rear,rearSeat,leg,leg,backRise,{rake}]),outdoor?'Fit the raked joint before cutting':undefined);
+  if (outdoor) {
+    const widths=insideWidth/5;
+    for (let i=0;i<5;i++) {
+      const rise=backHeight-3-Math.abs(i-2)*1.25;
+      const start=rearSeat+3;
+      add('Back slat '+(i+1),[Math.hypot(rise,rake*rise),widths-.2,t],[[inset+leg+i*widths+.1,rear+leg+rake*3,start,widths-.2,t,rise,{rake,crest:Math.min(.6,rise/4)}]]);
+    }
+    add('Back cross rail',[insideWidth,2,t],[4,backHeight-7].map(z=>[inset+leg,rear+leg-t+rake*z,rearSeat+z,insideWidth,t,2,{rake}]));
+    const armTop=seatHeight+8;
+    add('Arm support',[8,leg,leg],postX.map(x=>[x,front-leg,seatHeight,leg,leg,8]));
+    add('Armrest',[front-(rear+rake*(armTop-rearSeat)),4,t],[inset-1.25,w-inset-2.75].map(x=>[x,rear+rake*(armTop-rearSeat),armTop,4,front-(rear+rake*(armTop-rearSeat)),t,{seatRadius:1}]));
+  } else if (spec.crest) {
+    const rise=spec.lowBack?7:9;
+    add('Curved backrest',[w-2*inset,rise,t],[[inset,rear+leg,h-rise,w-2*inset,t,rise,{crest:spec.lowBack?2:3.5}]],'Template the crown');
+  } else {
+    add('Upper back rail',[insideWidth,3,t],[[inset+leg,rear,h-3,insideWidth,t,3]]);
+    if (spec.ladder) {
+      add('Lower back rail',[insideWidth,3,t],[[inset+leg,rear,h-8,insideWidth,t,3]]);
+    } else {
+      const slatHeight=h-seatHeight-6;
+      const space=insideWidth/5;
+      add('Back slat',[slatHeight,1.25,t],Array.from({length:4},(_,i)=>[inset+leg+(i+1)*space-.625,rear,seatHeight+3,1.25,t,slatHeight]));
+      add('Lower back rail',[insideWidth,2,t],[[inset+leg,rear,seatHeight+1,insideWidth,t,2]]);
+    }
+  }
+  const steps=[
+    'Mill straight, defect-free stock to the cut list. Dry-fit the frame on a level surface and mark all joinery from the actual parts.',
+    'Join the seat rails to the legs with fitted mortise-and-tenon or loose-tenon joints. Dry-fit the back posts with reinforced joinery at the rear seat frame. Check the frame for racking before attaching the seat.',
+    outdoor
+      ? `Set the front seat rails at ${seatHeight} in and the rear at ${rearSeat} in. Scribe the side rail joints in place. Lay out the back posts with a ${inchFraction(rear-1)} in rearward offset over ${backHeight} in of rise. Dry-fit the back cross rails, slats and armrests before drilling. Use exterior-rated fasteners and maintain the 1/4 in drainage gaps between seat slats.`
+      : 'Fasten the seat with fasteners suited to the material. Allow seasonal movement for solid wood. Secure the back rails or backrest to both back posts and ease the exposed edges.'
+  ];
+  if(spec.radius) steps.push(`Use a ${spec.radius} in radius at the seat corners. Make a full-size backrest template: the crown rises ${spec.lowBack?2:inchFraction(3.5)} in from the side shoulders to the center. Fair a symmetric curve through the shoulders and center and sand the template to the line.`);
+  if(outdoor) steps.push('Round the back slat crowns and armrest corners, then apply an exterior finish. Use rot-resistant stock such as white oak or cedar.');
+  steps.push('Check joinery, stability and load capacity before sitting. The plan gives layout dimensions and stock sizes; fit the joints to the material and hardware you use.');
+  return {...spec,style,finish,w,d,h,t,l:leg,inset,parts,cuts,steps,chair:true};
+}
+
+function chairPartMesh(part) {
+  const {x,y,z,w,d,h,rake=0,slope=0,seatRadius=0,crest}=part;
+  let rings;
+  if(crest) {
+    const crown=Array.from({length:21},(_,i)=>{
+      const u=1-i/20;
+      return [x+w*u,z+h-crest+4*crest*u*(1-u)];
+    });
+    const outline=[[x,z],[x+w,z],...crown].reverse();
+    rings=[y,y+d].map(depth=>outline.map(([width,height])=>[width,depth+rake*(height-z),height]));
+  } else {
+    const outline=footprint({...part,group:'top'},{radius:seatRadius});
+    rings=[z,z+h].map(height=>outline.map(([width,depth])=>[width,depth+rake*(height-z),height+slope*(depth-y)]));
+  }
+  const [bottom,top]=rings;
+  return [[...bottom].reverse(),top,...bottom.map((point,i)=>{
+    const next=(i+1)%bottom.length;
+    return [point,bottom[next],top[next],top[i]];
+  })];
+}
+
+function chairProjection(part,view,model) {
+  const points=chairPartMesh(part).flat().map(([x,y,z])=>
+    view==='Top'?[x,y]:[view==='Side'?y:x,model.h-z]
+  );
+  const ordered=[...new Map(points.map(point=>[point.join(','),point])).values()]
+    .sort(([ax,ay],[bx,by])=>ax-bx || ay-by);
+  function half(source) {
+    const hull=[];
+    for(const point of source) {
+      while(hull.length>=2) {
+        const [a,b]=hull.slice(-2);
+        if((b[0]-a[0])*(point[1]-a[1])-(b[1]-a[1])*(point[0]-a[0])>1e-8) break;
+        hull.pop();
+      }
+      hull.push(point);
+    }
+    return hull.slice(0,-1);
+  }
+  return [...half(ordered),...half(ordered.reverse())];
+}
+
 const cubbyPresets = {
   gridcube:{name:'The Grid',description:'Classic nine-cubby organizer',dimensions:{width:36,depth:14,height:36},cols:3,rows:3,finish:'oak'},
   lowcube:{name:'The Console',description:'Low six-cubby console',dimensions:{width:48,depth:15,height:24},cols:3,rows:2,finish:'walnut'},
@@ -185,6 +309,7 @@ function desktopEdges(profile,w,d,segments=64) {
 }
 
 function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false, rearShelf='cubby' }) {
+  if(chairStyles.includes(style)) return chairDesign(style,finish,w,d,h);
   if(cubbyStyles.includes(style)) return cubbyDesign(style,finish,w,d,h,Object.hasOwn(cubbyLegs,legs)?legs:'none');
   const spec = styles[style];
   const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style) || deskStyles.includes(style);
@@ -502,7 +627,10 @@ function drawing(model, view) {
       line(px,y+(h-top+transition+extra)*scale,px,y+(h-(bottom?bottom+transition:0)+extra)*scale);
     }
   }
-  if(model.cabinet) {
+  if(model.chair) {
+    const ordered=[...model.parts].sort((a,b)=>top?a.z-b.z:side?a.x-b.x:a.y-b.y);
+    for(const part of ordered) polygon(chairProjection(part,view,model),'#dce7dc');
+  } else if(model.cabinet) {
     const visible=model.parts.filter(p=>p.name!=='Plywood back');
     if(top) piece(0,0,w,d,'#dce7dc');
     else for(const p of visible) {
@@ -590,6 +718,14 @@ function svgDrawing(items, view) {
 function blueprintSupplies(model) {
   const items=[];
   const hasGroup=group=>model.parts.some(part=>part.group===group);
+  if (model.chair) {
+    return [
+      model.outdoor?'Rot-resistant wood such as white oak or cedar for the legs, rails, seat slats, back and arms.':'Straight-grained hardwood for the legs, rails and back, plus hardwood stock for the seat panel.',
+      'Hardwood loose tenons or stock for integral tenons, plus a matching mortising bit or chisel.',
+      model.outdoor?'Exterior-rated screws for the slats, armrests and back, plus waterproof wood glue and exterior finish.':'Seat and back fasteners suited to the chosen material, plus wood glue and finish.',
+      'Sandpaper and scrap template stock for shaping the seat or back.'
+    ];
+  }
   if (model.cabinet) {
     items.push(
       '3/4 in cabinet-grade plywood for the sides, dividers, shelves and any curved valances.',

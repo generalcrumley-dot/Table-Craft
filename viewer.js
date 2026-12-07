@@ -20,6 +20,13 @@ function tableMesh(model) {
   for (const [index,part] of model.parts.entries()) {
     const {x,y,w,d,z,h,group} = part;
     tone = part.name==='Plywood back' ? .58 : group==='cubbyFret' ? 1.22 : 1;
+    if (model.chair) {
+      const grain=part.h>Math.max(part.w,part.d)?2:part.w>=part.d?0:1;
+      for(const polygon of chairPartMesh(part)) {
+        face(polygon.map(([x,y,z])=>[x-model.w/2,y-model.d/2,z-model.h/2]),grain,index*.73);
+      }
+      continue;
+    }
     const outline = footprint(part,model);
     const vertical = group==='legs' || group==='slats' || (group.startsWith('trim') && model.apron==='ribbed');
     const grain = vertical?2:w>=d?0:1;

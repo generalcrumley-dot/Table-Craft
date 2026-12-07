@@ -174,12 +174,12 @@ function switchCategory(next) {
   if(next===category) return;
   categoryStates[category]=Object.fromEntries(new FormData(form));
   category=next;
-  const dining=next==='dining', desk=next==='desk', cubby=next==='cubby';
-  const allowed=cubby?cubbyStyles:desk?deskStyles:dining?diningStyles:Object.keys(styles).filter(key=>!diningStyles.includes(key)&&!deskStyles.includes(key)&&!cubbyStyles.includes(key));
+  const dining=next==='dining', desk=next==='desk', cubby=next==='cubby', chair=next==='chair';
+  const allowed=chair?chairStyles:cubby?cubbyStyles:desk?deskStyles:dining?diningStyles:Object.keys(styles).filter(key=>!diningStyles.includes(key)&&!deskStyles.includes(key)&&!cubbyStyles.includes(key)&&!chairStyles.includes(key));
   for(const input of form.querySelectorAll('input[name=style]')) {
     input.disabled=!allowed.includes(input.value); input.closest('label').hidden=input.disabled;
   }
-  const ranges=cubby?{width:[18,60,36],depth:[10,20,14],height:[18,72,36]}:desk?{width:[36,72,48],depth:[20,36,24],height:[28,32,30]}:dining?{width:[48,96,72],depth:[30,44,36],height:[28,32,30]}:{width:[14,30,20],depth:[14,30,20],height:[15,30,22]};
+  const ranges=chair?{width:[18,34,20],depth:[18,38,21],height:[29,40,34]}:cubby?{width:[18,60,36],depth:[10,20,14],height:[18,72,36]}:desk?{width:[36,72,48],depth:[20,36,24],height:[28,32,30]}:dining?{width:[48,96,72],depth:[30,44,36],height:[28,32,30]}:{width:[14,30,20],depth:[14,30,20],height:[15,30,22]};
   for(const [key,[min,max,value]] of Object.entries(ranges)) { const input=form.elements[key]; input.min=min;input.max=max;input.value=value;shuffleFields[key]=Array.from({length:Math.floor((max-min)/2)+1},(_,i)=>min+i*2); }
   shuffleFields.style=allowed;
   const categoryOptions={...variations,legs:cubby?cubbyLegs:variations.legs,top:desk?deskTops:dining?diningTops:variations.top};
@@ -188,27 +188,29 @@ function switchCategory(next) {
   }
   for(const key of Object.keys(variations)) {
     const field=form.elements[key];
-    field.disabled=cubby && key!=='legs';
+    field.disabled=chair || (cubby && key!=='legs');
     field.parentElement.hidden=field.disabled;
     if(field.disabled) delete shuffleFields[key];
     else shuffleFields[key]=Object.keys(categoryOptions[key]);
   }
+  document.querySelector('#details').closest('fieldset').hidden=chair;
   const accessory=document.getElementById('desk-accessories'); accessory.hidden=!desk; accessory.disabled=!desk;
   form.elements.drawers.value='none'; form.elements.keyboard.value='no'; form.elements.rearShelf.value='cubby';
   const base=form.elements.base;
   for(const option of base.options) option.disabled=(dining||desk) && option.value!=='open';
-  if(!cubby) shuffleFields.base=(dining||desk)?['open']:Object.keys(variations.base);
+  if(!cubby&&!chair) shuffleFields.base=(dining||desk)?['open']:Object.keys(variations.base);
   form.elements.style.value=cubby?'grove':allowed[0];applyPreset();
   if(categoryStates[next]) for(const [key,value] of Object.entries(categoryStates[next])) form.elements[key].value=value;
-  for(const [id,active] of [['end-tab',!dining&&!desk&&!cubby],['dining-tab',dining],['desk-tab',desk],['cubby-tab',cubby]]) {const button=document.getElementById(id);button.className=active?'primary':'secondary';button.setAttribute('aria-pressed',String(active));}
-  document.getElementById('category-heading').textContent=cubby?'Design your cubby shelves.':desk?'Design your custom desk.':dining?'Design your dining table.':'Design your end table.';
+  for(const [id,active] of [['end-tab',!dining&&!desk&&!cubby&&!chair],['dining-tab',dining],['desk-tab',desk],['cubby-tab',cubby],['chair-tab',chair]]) {const button=document.getElementById(id);button.className=active?'primary':'secondary';button.setAttribute('aria-pressed',String(active));}
+  document.getElementById('category-heading').textContent=chair?'Design your chair.':cubby?'Design your cubby shelves.':desk?'Design your custom desk.':dining?'Design your dining table.':'Design your end table.';
   update();
 }
 document.getElementById('end-tab').addEventListener('click',()=>switchCategory('end'));
 document.getElementById('dining-tab').addEventListener('click',()=>switchCategory('dining'));
 document.getElementById('desk-tab').addEventListener('click',()=>switchCategory('desk'));
 document.getElementById('cubby-tab').addEventListener('click',()=>switchCategory('cubby'));
-shuffleFields.style=Object.keys(styles).filter(key=>!diningStyles.includes(key)&&!deskStyles.includes(key)&&!cubbyStyles.includes(key));
+document.getElementById('chair-tab').addEventListener('click',()=>switchCategory('chair'));
+shuffleFields.style=Object.keys(styles).filter(key=>!diningStyles.includes(key)&&!deskStyles.includes(key)&&!cubbyStyles.includes(key)&&!chairStyles.includes(key));
 applyPreset();
 refresh();
 
