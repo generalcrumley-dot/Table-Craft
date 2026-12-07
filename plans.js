@@ -31,7 +31,10 @@ const cubbyPresets = {
   quartet:{name:'The Quartet',description:'Compact four-cubby organizer',dimensions:{width:28,depth:13,height:28},cols:2,rows:2,finish:'ash'},
   library:{name:'The Library',description:'Twelve cubbies in a wide grid',dimensions:{width:58,depth:14,height:44},cols:4,rows:3,finish:'oak'},
   gallery:{name:'The Gallery',description:'Wide display shelves flanked by smaller cubbies',dimensions:{width:48,depth:14,height:36},cols:3,rows:[3,2,3],bayWeights:[1,2,1],finish:'walnut'},
-  folio:{name:'The Folio',description:'Tall open bay beside four smaller cubbies',dimensions:{width:36,depth:16,height:44},cols:2,rows:[1,4],bayWeights:[5,4],finish:'maple'}
+  folio:{name:'The Folio',description:'Tall open bay beside four smaller cubbies',dimensions:{width:36,depth:16,height:44},cols:2,rows:[1,4],bayWeights:[5,4],finish:'maple'},
+  grove:{name:'The Grove',description:'Tall cathedral arches over staggered cubbies',dimensions:{width:46,depth:15,height:54},cols:3,rows:[3,2,3],bayWeights:[3,4,3],fret:'arch',finish:'oak'},
+  river:{name:'The River',description:'Alternating off-center curves across unequal bays',dimensions:{width:50,depth:15,height:38},cols:3,rows:[2,3,2],bayWeights:[4,3,5],fret:'sweep',finish:'walnut'},
+  bloom:{name:'The Bloom',description:'Double scallops over wide and narrow compartments',dimensions:{width:48,depth:14,height:44},cols:3,rows:[3,2,4],bayWeights:[3,5,3],fret:'scallop',finish:'cherry'}
 };
 const cubbyStyles = Object.keys(cubbyPresets);
 for (const [key, preset] of Object.entries(cubbyPresets)) {
@@ -44,6 +47,22 @@ const shapedLegs = {
 };
 const cubbyLegs = {none:'No legs',square:'Square feet',chamfered:'Chamfered feet',octagonal:'Octagonal feet'};
 
+function cubbyFretProfile(part,segments=32) {
+  const flat=Math.min(.5,part.w/8);
+  const span=part.w-2*flat;
+  const rise=part.h-.5;
+  const profile=Array.from({length:segments+1},(_,index)=>{
+    const u=index/segments;
+    const t=part.mirror?1-u:u;
+    const peak=part.fret==='sweep'?.68:.5;
+    const phase=t<peak?t/peak/2:.5+(t-peak)/(1-peak)/2;
+    const angle=part.fret==='scallop'?2*Math.PI*t:Math.PI*phase;
+    const exponent=part.fret==='arch'?1.5:2;
+    return [flat+span*u,rise*Math.abs(Math.sin(angle))**exponent];
+  });
+  return [[0,0],...profile,[part.w,0]];
+}
+
 function cubbyDesign(style,finish,w,d,h,legs) {
  const spec=styles[style], t=.75, b=.25, depth=d-b, parts=[],cuts=[];
  const add=(name,dimensions,boxes)=>{cuts.push({name,qty:boxes.length,dimensions});parts.push(...boxes.map(([x,y,z,w,d,h],index)=>({x,y,z:z+footHeight,w,d,h,index,name,group:'cabinet'})));};
@@ -54,6 +73,7 @@ function cubbyDesign(style,finish,w,d,h,legs) {
  const weights=spec.bayWeights || Array(spec.cols).fill(1);
  const totalWeight=weights.reduce((sum,weight)=>sum+weight,0);
  const dividers=[];
+ const fretSteps=[];
  let x=t;
  add('Cabinet side',[cabinetHeight,depth,t],[[0,b,0,t,depth,cabinetHeight],[w-t,b,0,t,depth,cabinetHeight]]);
  add('Top and bottom',[w-2*t,depth,t],[[t,b,0,w-2*t,depth,t],[t,b,cabinetHeight-t,w-2*t,depth,t]]);
@@ -72,10 +92,22 @@ function cubbyDesign(style,finish,w,d,h,legs) {
  add('Vertical divider',[inner,depth,t],dividers);
  bays.forEach(({x,width},index)=>{
    const rows=Array.isArray(spec.rows)?spec.rows[index]:spec.rows;
-   if(rows===1) return;
    const gap=(inner-(rows-1)*t)/rows;
    const shelves=Array.from({length:rows-1},(_,i)=>[x,b,t+(i+1)*gap+i*t,width,depth,t]);
-   add('Bay '+(index+1)+' shelves',[width,depth,t],shelves);
+   const bay='Bay '+(index+1);
+   if(shelves.length) add(bay+' shelves',[width,depth,t],shelves);
+   if(!spec.fret) return;
+   const height=Math.min(4,Math.floor(gap*.42*16)/16);
+   const name=bay+' curved valance';
+   const mirror=index%2===1;
+   cuts.push({name,qty:rows,dimensions:[width,height,t],note:'Shape lower edge from template'});
+   for(let row=0;row<rows;row++) {
+     const openingTop=t+gap+row*(gap+t);
+     parts.push({x,y:d-t,z:footHeight+openingTop-height,w:width,d:t,h:height,name,group:'cubbyFret',fret:spec.fret,mirror});
+   }
+   const format=value=>Number(value.toFixed(3));
+   const stations=cubbyFretProfile(parts.at(-1),16).map(pair=>'('+pair.map(format).join(', ')+')');
+   fretSteps.push(`${bay}: mark the shelf undersides at ${shelves.map(shelf=>format(shelf[2])).join(', ')} in above the cabinet body's bottom edge. On each valance blank, mark these (distance from left, rise from lower edge) coordinates in inches: ${stations.join(' ')}. Fair a smooth line through the marks, cut on the waste side and sand to the line. Use the first piece as the template for the remaining blanks in this bay.`);
  });
  add('Plywood back',[w,cabinetHeight,b],[[0,0,0,w,b,cabinetHeight]]);
  const footSteps=[];
@@ -90,7 +122,7 @@ function cubbyDesign(style,finish,w,d,h,legs) {
    if(shapedLegs[legs]) footSteps.push(legShapingStep(legs,size,footHeight-1,0));
    footSteps.push('Fit hardwood mounting blocks inside all four bottom corners, secured to the bottom and sides. Mount each foot below a block with load-rated furniture-leg hardware fastened through the bottom into the block.');
  }
- return {...spec,style,finish,legs,legShapeTop:footHeight-1,legShapeBottom:0,w,d,h,t,l:0,inset:0,parts,cuts,base:'open',apron:'plain',cabinet:true,steps:['Cut the panels from 3/4 in cabinet plywood and the back from 1/4 in plywood. Dimensions are finished sizes; verify actual stock thickness and adjust before cutting.','Assemble the outer frame with suitable cabinet screws and glue or dowels. Check diagonals for square.','Fit full-height dividers and individual shelves using suitable cabinet joinery. Check shelf spans and anticipated loads; add reinforcement if required.','Attach the back panel securely to the frame and dividers. Sand and finish.',...footSteps,'Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
+ return {...spec,style,finish,legs,legShapeTop:footHeight-1,legShapeBottom:0,w,d,h,t,l:0,inset:0,parts,cuts,base:'open',apron:'plain',cabinet:true,steps:['Cut the panels from 3/4 in cabinet plywood and the back from 1/4 in plywood. Dimensions are finished sizes; verify actual stock thickness and adjust before cutting.','Assemble the outer frame with suitable cabinet screws and glue or dowels. Check diagonals for square.','Fit full-height dividers and individual shelves using suitable cabinet joinery. Check shelf spans and anticipated loads; add reinforcement if required.',...fretSteps,...(spec.fret?['Dry-fit the valances flush with the front edges of the cabinet and directly below the shelf or top panel above each opening. Glue the straight upper edges to those panels and clamp until cured. Keep the curved edges clear of fasteners.']:[]),'Attach the back panel securely to the frame and dividers. Sand and finish.',...footSteps,'Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
 }
 const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
 const variations = {
@@ -367,7 +399,8 @@ function footprint(part, model) {
     :[[x,y],[x+w,y],[x+w,y+d],[x,y+d]];
 }
 
-function apronCurve(part, model) {
+function lowerEdgeProfile(part, model) {
+  if (part.group==='cubbyFret') return cubbyFretProfile(part);
   const side = part.group==='apronY';
   const rise = side?model.archSide:part.group==='apronX'?model.arch:0;
   if (!rise) return null;
@@ -408,7 +441,10 @@ function drawing(model, view) {
     if(top) piece(0,0,w,d,'#dce7dc');
     else for(const p of visible) {
       const position=side?p.y:p.x;
-      piece(position,h-p.z-p.h,side?p.d:p.w,p.h);
+      if(!side && p.group==='cubbyFret') {
+        const edge=cubbyFretProfile(p).map(([along,rise])=>[p.x+along,h-p.z-rise]);
+        polygon([[p.x,h-p.z-p.h],...edge,[p.x+p.w,h-p.z-p.h]],'#ccd9cc');
+      } else piece(position,h-p.z-p.h,side?p.d:p.w,p.h);
       if(p.group==='legs' && shapedLegs[model.legs]) drawLegFacets(position,p.w);
     }
   } else if (top) {
@@ -441,7 +477,7 @@ function drawing(model, view) {
     });
     for (const part of near) {
       const decorated = ['trimX','trimY','slats'].includes(part.group);
-      const curve = apronCurve(part,model);
+      const curve = lowerEdgeProfile(part,model);
       const start = side?part.y:part.x;
       if (curve) polygon([[start,h-part.z-part.h],[start+curve[curve.length-1][0],h-part.z-part.h],
         ...curve.slice().reverse().map(([offset,rise])=>[start+offset,h-part.z-rise])],'#dce7dc');

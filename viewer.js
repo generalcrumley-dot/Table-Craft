@@ -22,19 +22,20 @@ function tableMesh(model) {
     const vertical = group==='legs' || group==='slats' || (group.startsWith('trim') && model.apron==='ribbed');
     const grain = vertical?2:w>=d?0:1;
     const seed = (index*1.73)%11;
-    const curve = apronCurve(part,model);
+    const curve = lowerEdgeProfile(part,model);
     if (curve) {
-      const point = (along,across,height) => group==='apronX'
+      const side = group==='apronY';
+      const point = (along,across,height) => !side
         ? [x+along-model.w/2,y+across-model.d/2,height-model.h/2]
         : [x+across-model.w/2,y+along-model.d/2,height-model.h/2];
-      const thickness = group==='apronX'?d:w;
+      const thickness = side?w:d;
       for (let segment=1;segment<curve.length;segment++) {
         const [start,low] = curve[segment-1], [end,high] = curve[segment];
         const lower = [[start,0,low],[end,0,high],[end,thickness,high],[start,thickness,low]];
         const upper = lower.map(([along,across])=>[along,across,h]);
         function panel(vertices) {
           const corners=vertices.map(([along,across,height])=>point(along,across,z+height));
-          face(group==='apronX'?corners:corners.reverse(),grain,seed);
+          face(side?corners.reverse():corners,grain,seed);
         }
         panel([...lower].reverse());
         panel(upper);
