@@ -71,7 +71,7 @@ function cubbyFretProfile(part,segments=32) {
   return [[0,0],...profile,[part.w,0]];
 }
 
-function cubbyDesign(style,finish,w,d,h,legs) {
+function cubbyDesign(style,finish,w,d,h,legs,desktop=false) {
  const spec=styles[style], t=.75, b=.25, depth=d-b, parts=[],cuts=[];
  const add=(name,dimensions,boxes)=>{cuts.push({name,qty:boxes.length,dimensions});parts.push(...boxes.map(([x,y,z,w,d,h],index)=>({x,y,z:z+footHeight,w,d,h,index,name,group:'cabinet'})));};
  const footHeight=legs==='none'?0:4;
@@ -130,7 +130,9 @@ function cubbyDesign(style,finish,w,d,h,legs) {
    if(shapedLegs[legs]) footSteps.push(legShapingStep(legs,size,footHeight-1,0));
    footSteps.push('Fit hardwood mounting blocks inside all four bottom corners, secured to the bottom and sides. Mount each foot below a block with load-rated furniture-leg hardware fastened through the bottom into the block.');
  }
- return {...spec,style,finish,legs,legShapeTop:footHeight-1,legShapeBottom:0,w,d,h,t,l:0,inset:0,parts,cuts,base:'open',apron:'plain',cabinet:true,steps:['Cut the panels from 3/4 in cabinet plywood and the back from 1/4 in plywood. Dimensions are finished sizes; verify actual stock thickness and adjust before cutting.','Assemble the outer frame with suitable cabinet screws and glue or dowels. Check diagonals for square.','Fit full-height dividers and individual shelves using suitable cabinet joinery. Check shelf spans and anticipated loads; add reinforcement if required.',...fretSteps,...(spec.fret?['Dry-fit the valances flush with the front edges of the cabinet and directly below the shelf or top panel above each opening. Glue the straight upper edges to those panels and clamp until cured. Keep the curved edges clear of fasteners.']:[]),'Attach the back panel securely to the frame and dividers. Sand and finish.',...footSteps,'Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
+ return {...spec,style,finish,legs,legShapeTop:footHeight-1,legShapeBottom:0,w,d,h,t,l:0,inset:0,parts,cuts,base:'open',apron:'plain',cabinet:true,steps:['Cut the panels from 3/4 in cabinet plywood and the back from 1/4 in plywood. Dimensions are finished sizes; verify actual stock thickness and adjust before cutting.','Assemble the outer frame with suitable cabinet screws and glue or dowels. Check diagonals for square.','Fit full-height dividers and individual shelves using suitable cabinet joinery. Check shelf spans and anticipated loads; add reinforcement if required.',...fretSteps,...(spec.fret?['Dry-fit the valances flush with the front edges of the cabinet and directly below the shelf or top panel above each opening. Glue the straight upper edges to those panels and clamp until cured. Keep the curved edges clear of fasteners.']:[]),'Attach the back panel securely to the frame and dividers. Sand and finish.',...footSteps,desktop
+   ? 'Center the hutch across the desktop with its back edge 4 in from the rear desktop edge. Secure it to the desktop with movement-compatible fasteners, then anchor the assembly to suitable wall framing with rated anti-tip hardware. Verify stability and loading before use.'
+   : 'Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
 }
 const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
 const variations = {
@@ -263,7 +265,20 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   add('Tabletop',[w,d,t],'top',[[0,0,h-t,w,d,t]],cornerRadii?'Lay out rounded outline':desktopCurve?'Template curved edges':pebble?'Lay out pebble outline':radius?`R${radius} in corners`:clip?'Clip all corners 1.5 × 1.5 in':'');
 
   const accessories=[];
-  if (desk && rearShelf && rearShelf!=='no') {
+  const cubbyHutchStyle=typeof rearShelf==='string' && rearShelf.startsWith('cubby-')
+    ? rearShelf.slice('cubby-'.length) : null;
+  if (desk && cubbyStyles.includes(cubbyHutchStyle)) {
+    const spec=cubbyPresets[cubbyHutchStyle];
+    const rows=Math.max(...[spec.rows].flat());
+    const width=w-2*inset-4;
+    const hutch=cubbyDesign(cubbyHutchStyle,finish,width,8,rows*4.5+(rows+1)*.75,'none',true);
+    const x=(w-width)/2;
+    parts.push(...hutch.parts.map(part=>({
+      ...part,x:part.x+x,y:part.y+4,z:part.z+h,hutch:true
+    })));
+    cuts.push(...hutch.cuts.map(cut=>({...cut,name:'Hutch '+cut.name})));
+    accessories.push(`Build the ${spec.name} desktop hutch from its dedicated cut list. Check the cabinet diagonals for square and dry-fit it on the desktop.`,...hutch.steps);
+  } else if (desk && rearShelf && rearShelf!=='no') {
     const sw=w-2*inset-4, sd=8, st=.75, sx=(w-sw)/2, sy=4;
     const mode=rearShelf===true||rearShelf==='yes'?'cubby':rearShelf;
     const shelf=(name,x,z,width)=>add(name,[width,sd,st],'rearShelf',[[x,sy,h+z,width,sd,st]]);
@@ -489,7 +504,7 @@ function drawing(model, view) {
   } else if (top) {
     polygon(footprint(model.parts.find(part=>part.group==='top'),model),'#f9fbf7');
     piece(inset,inset,w-2*inset,d-2*inset,'none',true);
-    for (const part of model.parts.filter(p=>['accessory','rearShelf'].includes(p.group))) piece(part.x,part.y,part.w,part.d,'none',true);
+    for (const part of model.parts.filter(p=>p.hutch || ['accessory','rearShelf'].includes(p.group))) piece(part.x,part.y,part.w,part.d,'none',true);
     for (const px of [inset,w-inset-l]) for (const py of [inset,d-inset-l])
       piece(px,py,l,l,'none',true);
   } else {
@@ -512,11 +527,11 @@ function drawing(model, view) {
       if (group===(side?'apronY':'apronX') || group===(side?'railY':'railX')) return part.index===1;
       if (group===(side?'trimY':'trimX')) return side?part.x>model.w/2:part.y>model.d/2;
       if (group==='slats') return side && part.x>model.w/2;
-      return group==='shelf' || group==='accessory' || group==='rearShelf';
+      return (part.hutch && (side || part.name!=='Plywood back')) || group==='shelf' || group==='accessory' || group==='rearShelf';
     });
     for (const part of near) {
       const decorated = ['trimX','trimY','slats'].includes(part.group);
-      const curve = lowerEdgeProfile(part,model);
+      const curve = side && part.hutch ? null : lowerEdgeProfile(part,model);
       const start = side?part.y:part.x;
       if (curve) polygon([[start,h-part.z-part.h],[start+curve[curve.length-1][0],h-part.z-part.h],
         ...curve.slice().reverse().map(([offset,rise])=>[start+offset,h-part.z-rise])],'#dce7dc');
@@ -662,6 +677,7 @@ function blueprintPdf(model) {
   doc.text('Hardware and supplies', left,y+9);
   type(11);
   const materials = model.cabinet?['cabinet screws or dowels','wood glue','rated anti-tip hardware','sandpaper','finish']:[model.tenons?'straight router bit and wood glue':'pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
+  if (model.parts.some(p=>p.hutch)) materials.push('hutch cabinet screws or dowels, wood glue, movement-compatible mounting fasteners and rated anti-tip hardware');
   if (model.cabinet && model.legs!=='none') materials.push('hardwood mounting blocks and load-rated furniture-leg hardware');
   if (model.parts.some(p=>p.group==='accessory')) materials.push('compatible drawer or keyboard slides, mounting screws and drawer pulls as applicable');
   if (model.tenons && model.base!=='open') materials.push('pocket-hole screws for the lower frame');

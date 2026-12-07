@@ -97,6 +97,13 @@ for (const [name,options] of Object.entries(variations)) {
   document.querySelector('#details').append(field);
 }
 
+const hutchOptions = document.createElement('optgroup');
+hutchOptions.label='Cubby shelf styles';
+for(const key of cubbyStyles) {
+  hutchOptions.append(new Option(styles[key].name,'cubby-'+key));
+}
+form.elements.rearShelf.append(hutchOptions);
+
 function applyPreset() {
   const preset = styles[form.elements.style.value];
   for (const key of [...Object.keys(variations),'finish']) form.elements[key].value=preset[key];
