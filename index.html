@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f5ef">
 <title>Tablecraft Studio</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=favorites">
 <script defer src="jspdf.min.js"></script>
-<script defer src="plans.js?v=cubby-hutches"></script>
-<script defer src="viewer.js?v=cubby-hutches"></script>
-<script defer src="app.js?v=cubby-hutches"></script>
+<script defer src="plans.js?v=favorites"></script>
+<script defer src="viewer.js?v=favorites"></script>
+<script defer src="app.js?v=favorites"></script>
 <style>.styles label[hidden],#desk-accessories[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -24,6 +24,14 @@
 </section>
 <form class="settings" id="settings">
 <div class="settings-head"><h2>Make it yours</h2><button type="button" id="shuffle-all" class="shuffle-all">Shuffle all <span aria-hidden="true">⤨</span></button></div>
+<div class="favorites">
+<button type="button" class="secondary" id="save-favorite">Save to favorites</button>
+<details id="favorites"><summary>Favorites</summary>
+<p class="helper">Saved on this device.</p>
+<ul id="favorite-list"></ul>
+</details>
+<p id="favorite-status" class="helper" role="status"></p>
+</div>
 <fieldset><legend>Table style <button type="button" class="shuffle" data-shuffle="style" aria-label="Shuffle table style" title="Shuffle table style">⤨</button></legend><div class="styles">
 <label><input type="radio" name="style" value="foundry" checked><span><strong>Foundry</strong><small>Open base</small></span></label>
 <label><input type="radio" name="style" value="ledge"><span><strong>Ledge</strong><small>Lower shelf</small></span></label>

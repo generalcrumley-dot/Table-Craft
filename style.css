@@ -88,3 +88,11 @@ legend .shuffle{margin-left:5px}
 .orbit-hint{left:15px;padding:6px 10px;font-size:11px;pointer-events:none}
 .reset-view{right:15px;width:40px;height:40px;font-size:21px}
 .reset-view:hover{background:#e6ecdf}
+
+.favorites{border-bottom:1px solid var(--line);padding:10px 0 12px}
+.favorites summary{color:var(--green);cursor:pointer;font-weight:bold;padding:9px 0 0}
+#favorite-list{list-style:none;padding:0;margin:7px 0 0}
+#favorite-list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0}
+#favorite-list .favorite-load{flex:1;display:block;min-width:min(100%,175px)}
+.favorite-load small{display:block;font-weight:normal}
+#favorite-status:empty{display:none}

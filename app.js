@@ -209,3 +209,127 @@ document.getElementById('cubby-tab').addEventListener('click',()=>switchCategory
 shuffleFields.style=Object.keys(styles).filter(key=>!diningStyles.includes(key)&&!deskStyles.includes(key)&&!cubbyStyles.includes(key));
 applyPreset();
 refresh();
+
+const favoritePanel = document.querySelector('#favorites');
+const favoriteList = document.querySelector('#favorite-list');
+const favoriteStatus = document.querySelector('#favorite-status');
+const favoriteButton = document.querySelector('#save-favorite');
+let favoriteDatabase;
+
+function openFavoriteDatabase() {
+  if (!favoriteDatabase) {
+    favoriteDatabase = new Promise((resolve,reject)=>{
+      const request = indexedDB.open('tablecraft',1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('favorites',{keyPath:'id'});
+      request.onerror=()=>reject(request.error);
+      request.onsuccess=()=>{
+        const database=request.result;
+        database.onversionchange=()=>{
+          database.close();
+          favoriteDatabase=undefined;
+        };
+        resolve(database);
+      };
+    }).catch(error=>{
+      favoriteDatabase=undefined;
+      throw error;
+    });
+  }
+  return favoriteDatabase;
+}
+
+async function accessFavorites(mode,operation) {
+  const database=await openFavoriteDatabase();
+  return new Promise((resolve,reject)=>{
+    const transaction=database.transaction('favorites',mode);
+    const request=operation(transaction.objectStore('favorites'));
+    transaction.oncomplete=()=>resolve(request.result);
+    transaction.onabort=()=>reject(transaction.error);
+  });
+}
+
+function recallFavorite(favorite) {
+  switchCategory(favorite.category);
+  for (const [name,value] of Object.entries(favorite.settings)) form.elements[name].value=value;
+  update();
+  favoriteStatus.textContent='Loaded '+styles[favorite.settings.style].name+'.';
+}
+
+async function showFavorites() {
+  try {
+    const favorites=await accessFavorites('readonly',store=>store.getAll());
+    favoriteList.replaceChildren();
+    if (!favorites.length) {
+      const empty=document.createElement('li');
+      empty.textContent='No favorites saved yet.';
+      favoriteList.append(empty);
+      return;
+    }
+    favorites.sort((a,b)=>b.savedAt-a.savedAt);
+    for (const favorite of favorites) {
+      const {settings}=favorite;
+      const name=styles[settings.style]?.name || settings.style;
+      const item=document.createElement('li');
+      const load=document.createElement('button');
+      const details=document.createElement('small');
+      const remove=document.createElement('button');
+      load.type='button';
+      load.className='secondary favorite-load';
+      load.textContent=name;
+      load.disabled=!styles[settings.style];
+      const description=[finishes[settings.finish],settings.width+' × '+settings.depth+' × '+settings.height+' in'];
+      if (settings.legs) description.push((favorite.category==='cubby'?cubbyLegs:variations.legs)[settings.legs]);
+      if (settings.top) description.push(deskTops[settings.top] || diningTops[settings.top]);
+      if (settings.apron) description.push(variations.apron[settings.apron]+' apron');
+      if (settings.base && settings.base!=='open') description.push(variations.base[settings.base]);
+      if (settings.drawers && settings.drawers!=='none') description.push(settings.drawers+' drawers');
+      if (settings.keyboard==='yes') description.push('Keyboard tray');
+      const hutch=Array.from(form.elements.rearShelf.options).find(option=>option.value===settings.rearShelf);
+      if (hutch && settings.rearShelf!=='no') description.push(hutch.textContent);
+      details.textContent=description.filter(Boolean).join(' · ');
+      load.append(details);
+      load.addEventListener('click',()=>recallFavorite(favorite));
+      remove.type='button';
+      remove.className='secondary';
+      remove.textContent='Remove';
+      remove.setAttribute('aria-label','Remove favorite '+name);
+      remove.addEventListener('click',async()=>{
+        remove.disabled=true;
+        try {
+          await accessFavorites('readwrite',store=>store.delete(favorite.id));
+          await showFavorites();
+          favoritePanel.querySelector('summary').focus();
+          favoriteStatus.textContent='Favorite removed.';
+        } catch(error) {
+          remove.disabled=false;
+          favoriteStatus.textContent='Could not remove this favorite.';
+        }
+      });
+      item.append(load,remove);
+      favoriteList.append(item);
+    }
+  } catch(error) {
+    favoriteStatus.textContent='Favorites storage is unavailable.';
+  }
+}
+
+favoritePanel.addEventListener('toggle',()=>{
+  if (favoritePanel.open) showFavorites();
+});
+favoriteButton.addEventListener('click',async()=>{
+  if (!form.reportValidity()) return;
+  const settings=Object.fromEntries(new FormData(form));
+  const id=JSON.stringify([category,settings]);
+  const favorite={id,category,settings,savedAt:Date.now()};
+  favoriteButton.disabled=true;
+  try {
+    await accessFavorites('readwrite',store=>store.put(favorite));
+    if (favoritePanel.open) await showFavorites();
+    else favoritePanel.open=true;
+    favoriteStatus.textContent='Favorite saved.';
+  } catch(error) {
+    favoriteStatus.textContent='Could not save this favorite on this device.';
+  } finally {
+    favoriteButton.disabled=false;
+  }
+});
