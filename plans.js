@@ -146,7 +146,7 @@ function cubbyDesign(style,finish,w,d,h,legs,desktop=false) {
    ? 'Center the hutch across the desktop with its back edge 4 in from the rear desktop edge. Secure it to the desktop with movement-compatible fasteners, then anchor the assembly to suitable wall framing with rated anti-tip hardware. Verify stability and loading before use.'
    : 'Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
 }
-const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
+const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash', mahogany:'Mahogany' };
 const variations = {
   legs: {square:'Square', thick:'Block', tapered:'Tapered', sculpted:'Sculpted',chamfered:shapedLegs.chamfered.label,octagonal:shapedLegs.octagonal.label},
   top: {square:'Straight edge', slab:'Thick slab', clipped:'Clipped corners', floating:'Floating reveal', roundedSlab:'Rounded slab', roundedFloating:'Rounded floating top', pebble:'Asymmetric pebble'},

@@ -79,7 +79,7 @@ legend .shuffle{margin-left:5px}
 .details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .details label,.control-label label{font-size:11px;color:var(--muted)}
 .details select{display:block;width:100%;margin-top:3px;border:1px solid var(--line);border-radius:7px;padding:7px 3px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
-.cherry{background:#a75a3c}.ash{background:#cebe94}
+.cherry{background:#a75a3c}.ash{background:#cebe94}.mahogany{background:#823a2e}
 @media(max-width:350px){.shuffle-all{font-size:11px}.caption{flex-wrap:wrap}}
 #render{touch-action:none;cursor:grab}
 #render.dragging{cursor:grabbing}

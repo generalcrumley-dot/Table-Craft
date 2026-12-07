@@ -2,7 +2,7 @@
 
 const woodColors = {
   oak:[182,123,64], walnut:[111,70,47], maple:[212,167,109],
-  cherry:[168,90,60], ash:[206,190,148]
+  cherry:[168,90,60], ash:[206,190,148], mahogany:[130,58,46]
 };
 
 function tableMesh(model) {
