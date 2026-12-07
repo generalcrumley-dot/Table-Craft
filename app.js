@@ -188,7 +188,7 @@ function switchCategory(next) {
   const base=form.elements.base;
   for(const option of base.options) option.disabled=(dining||desk) && option.value!=='open';
   if(!cubby) shuffleFields.base=(dining||desk)?['open']:Object.keys(variations.base);
-  form.elements.style.value=allowed[0];applyPreset();
+  form.elements.style.value=cubby?'grove':allowed[0];applyPreset();
   if(categoryStates[next]) for(const [key,value] of Object.entries(categoryStates[next])) form.elements[key].value=value;
   for(const [id,active] of [['end-tab',!dining&&!desk&&!cubby],['dining-tab',dining],['desk-tab',desk],['cubby-tab',cubby]]) {const button=document.getElementById(id);button.className=active?'primary':'secondary';button.setAttribute('aria-pressed',String(active));}
   document.getElementById('category-heading').textContent=cubby?'Design your cubby shelves.':desk?'Design your custom desk.':dining?'Design your dining table.':'Design your end table.';

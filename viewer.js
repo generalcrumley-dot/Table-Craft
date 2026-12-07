@@ -8,16 +8,18 @@ const woodColors = {
 function tableMesh(model) {
   const faces = [];
   const ring = (points,z) => points.map(([x,y])=>[x-model.w/2,y-model.d/2,z-model.h/2]);
+  let tone=1;
   function face(points,grain,seed) {
     const [a,b,c] = points.length===8 ? [points[0],points[2],points[4]] : points;
     const [ux,uy,uz] = b.map((v,i)=>v-a[i]);
     const [vx,vy,vz] = c.map((v,i)=>v-a[i]);
     const normal = [uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];
     const magnitude = Math.hypot(...normal);
-    faces.push({points,normal:normal.map(value=>value/magnitude),grain,seed});
+    faces.push({points,normal:normal.map(value=>value/magnitude),grain,seed,tone});
   }
   for (const [index,part] of model.parts.entries()) {
     const {x,y,w,d,z,h,group} = part;
+    tone = part.name==='Plywood back' ? .58 : group==='cubbyFret' ? 1.22 : 1;
     const outline = footprint(part,model);
     const vertical = group==='legs' || group==='slats' || (group.startsWith('trim') && model.apron==='ribbed');
     const grain = vertical?2:w>=d?0:1;
@@ -104,6 +106,7 @@ function woodRenderer(layer) {
     attribute vec3 position;
     attribute vec3 normal;
     attribute vec2 grain;
+    attribute float tone;
     uniform vec3 right, up, toward;
     uniform vec2 scale;
     uniform float depth;
@@ -113,7 +116,7 @@ function woodRenderer(layer) {
     void main() {
       surface = position;
       fiber = grain;
-      lighting = 0.72 + 0.45 * max(0.0, dot(normal, vec3(-0.44, -0.36, 0.82)));
+      lighting = tone * (0.72 + 0.45 * max(0.0, dot(normal, vec3(-0.44, -0.36, 0.82))));
       gl_Position = vec4(dot(position,right)*scale.x, dot(position,up)*scale.y,
                          -dot(position,toward)*depth, 1.0);
     }
@@ -149,10 +152,10 @@ function woodRenderer(layer) {
   gl.useProgram(program);
   const buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  for (const [name,size,offset] of [['position',3,0],['normal',3,3],['grain',2,6]]) {
+  for (const [name,size,offset] of [['position',3,0],['normal',3,3],['grain',2,6],['tone',1,8]]) {
     const index=gl.getAttribLocation(program,name);
     gl.enableVertexAttribArray(index);
-    gl.vertexAttribPointer(index,size,gl.FLOAT,false,32,offset*4);
+    gl.vertexAttribPointer(index,size,gl.FLOAT,false,36,offset*4);
   }
   const uniforms=Object.fromEntries(['right','up','toward','scale','depth','finish'].map(name=>[name,gl.getUniformLocation(program,name)]));
   gl.enable(gl.DEPTH_TEST);
@@ -164,13 +167,13 @@ function woodRenderer(layer) {
   return {
     setMesh(faces) {
       const data=[];
-      for (const {points,normal,grain,seed} of faces) {
+      for (const {points,normal,grain,seed,tone} of faces) {
         for (let i=1;i<points.length-1;i++) {
-          for (const point of [points[0],points[i],points[i+1]]) data.push(...point,...normal,grain,seed);
+          for (const point of [points[0],points[i],points[i+1]]) data.push(...point,...normal,grain,seed,tone);
         }
       }
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
-      vertexCount=data.length/8;
+      vertexCount=data.length/9;
     },
     draw(camera,color) {
       if (gl.isContextLost()) return false;
@@ -247,7 +250,7 @@ function createViewer(canvas,resetButton) {
     visible.sort((a,b)=>depth(a)-depth(b));
     for (const face of visible) {
       const shade=.72+.45*Math.max(0,dot(face.normal,[-.44,-.36,.82]));
-      ctx.fillStyle=`rgb(${color.map(channel=>Math.round(channel*shade)).join(',')})`;
+      ctx.fillStyle=`rgb(${color.map(channel=>Math.round(channel*shade*face.tone)).join(',')})`;
       ctx.strokeStyle='#47311f40';
       ctx.lineWidth=.6;
       ctx.beginPath();
@@ -284,8 +287,8 @@ function createViewer(canvas,resetButton) {
     schedule();
   }
   function reset() {
-    yaw=defaultYaw;
-    tilt=defaultTilt;
+    yaw=model?.cabinet?Math.PI/2-.16:defaultYaw;
+    tilt=model?.cabinet ? .12 : defaultTilt;
     schedule();
   }
 
@@ -319,7 +322,9 @@ function createViewer(canvas,resetButton) {
 
   return {
     setModel(next) {
+      const categoryChanged=Boolean(model?.cabinet)!==Boolean(next.cabinet);
       model=next;
+      if (categoryChanged) reset();
       faces=tableMesh(model);
       if (renderer) renderer.setMesh(faces);
       draw();

@@ -7,9 +7,9 @@
 <title>Tablecraft Studio</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="jspdf.min.js"></script>
-<script defer src="plans.js?v=organic-cubbies"></script>
-<script defer src="viewer.js?v=organic-cubbies"></script>
-<script defer src="app.js?v=organic-cubbies"></script>
+<script defer src="plans.js?v=cubby-front-view"></script>
+<script defer src="viewer.js?v=cubby-front-view"></script>
+<script defer src="app.js?v=cubby-front-view"></script>
 <style>.styles label[hidden],#desk-accessories[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -40,6 +40,9 @@
 <label hidden><input type="radio" name="style" value="scribe" disabled><span><strong>Scribe</strong><small>Writing desk</small></span></label>
 <label hidden><input type="radio" name="style" value="studio" disabled><span><strong>Studio</strong><small>Work desk</small></span></label>
 <label hidden><input type="radio" name="style" value="executive" disabled><span><strong>Executive</strong><small>Sculpted desk</small></span></label>
+<label hidden><input type="radio" name="style" value="grove" disabled><span><strong>The Grove</strong><small>Tall cathedral arches over staggered cubbies</small></span></label>
+<label hidden><input type="radio" name="style" value="river" disabled><span><strong>The River</strong><small>Alternating off-center curves across unequal bays</small></span></label>
+<label hidden><input type="radio" name="style" value="bloom" disabled><span><strong>The Bloom</strong><small>Double scallops over wide and narrow compartments</small></span></label>
 <label hidden><input type="radio" name="style" value="gridcube" disabled><span><strong>The Grid</strong><small>Classic nine-cubby organizer</small></span></label>
 <label hidden><input type="radio" name="style" value="lowcube" disabled><span><strong>The Console</strong><small>Low six-cubby console</small></span></label>
 <label hidden><input type="radio" name="style" value="towercube" disabled><span><strong>The Tower</strong><small>Tall eight-cubby bookcase</small></span></label>
@@ -48,9 +51,6 @@
 <label hidden><input type="radio" name="style" value="library" disabled><span><strong>The Library</strong><small>Twelve cubbies in a wide grid</small></span></label>
 <label hidden><input type="radio" name="style" value="gallery" disabled><span><strong>The Gallery</strong><small>Wide display shelves flanked by smaller cubbies</small></span></label>
 <label hidden><input type="radio" name="style" value="folio" disabled><span><strong>The Folio</strong><small>Tall open bay beside four smaller cubbies</small></span></label>
-<label hidden><input type="radio" name="style" value="grove" disabled><span><strong>The Grove</strong><small>Tall cathedral arches over staggered cubbies</small></span></label>
-<label hidden><input type="radio" name="style" value="river" disabled><span><strong>The River</strong><small>Alternating off-center curves across unequal bays</small></span></label>
-<label hidden><input type="radio" name="style" value="bloom" disabled><span><strong>The Bloom</strong><small>Double scallops over wide and narrow compartments</small></span></label>
 </div></fieldset>
 <fieldset><legend>Design details</legend><div id="details" class="details"></div></fieldset>
 <fieldset id="desk-accessories" hidden disabled><legend>Desk accessories</legend><div class="details"><div><label for="drawers">Drawers</label><select id="drawers" name="drawers"><option value="none">None</option><option value="left">Left drawer</option><option value="right">Right drawer</option><option value="both">Both sides</option></select></div><div><label for="keyboard">Pull-out keyboard tray</label><select id="keyboard" name="keyboard"><option value="no">None</option><option value="yes">Include tray</option></select></div><div><label for="rearShelf">Rear desktop hutch</label><select id="rearShelf" name="rearShelf"><option value="cubby" selected>Classic pigeonhole cubbies</option><option value="open">Wide two-tier shelves</option><option value="asymmetric">Asymmetric organizer</option><option value="stepped">Stepped mid-century shelves</option><option value="riser">Low monitor riser</option><option value="no">None</option></select></div></div></fieldset><fieldset><legend>Wood finish <button type="button" class="shuffle" data-shuffle="finish" aria-label="Shuffle wood finish" title="Shuffle wood finish">⤨</button></legend><div class="finishes">
