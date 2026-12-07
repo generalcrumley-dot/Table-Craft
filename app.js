@@ -150,8 +150,7 @@ form.addEventListener('click',event=>{
 form.addEventListener('submit',event => {
   event.preventDefault();
   refresh();
-  if ((event.submitter || document.activeElement)?.id === 'blueprint') showPlan();
-  else status.textContent='Table picture generated.';
+  showPlan();
 });
 document.querySelector('#save').addEventListener('click',()=>{
   if (!planned) return;
