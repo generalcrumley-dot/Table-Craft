@@ -23,19 +23,52 @@ Object.assign(styles, {
   executive:{name:'The Executive',description:'A sculpted walnut desk with clipped corners and arched aprons.',legs:'sculpted',top:'clipped',apron:'arched',base:'open',finish:'walnut',inset:3,dimensions:{width:66,depth:30,height:30}}
 });
 const deskStyles=['scribe','studio','executive'];
-const cubbyStyles=["gridcube","lowcube","towercube","asymcube"];
-Object.assign(styles,{"gridcube":{"name":"The Grid","description":"Classic nine-cubby organizer","dimensions":{"width":36,"depth":14,"height":36},"cols":3,"rows":3,"finish":"oak","legs":"square","top":"square","apron":"plain","base":"open"},"lowcube":{"name":"The Console","description":"Low six-cubby console","dimensions":{"width":48,"depth":15,"height":24},"cols":3,"rows":2,"finish":"walnut","legs":"square","top":"square","apron":"plain","base":"open"},"towercube":{"name":"The Tower","description":"Tall eight-cubby bookcase","dimensions":{"width":28,"depth":14,"height":60},"cols":2,"rows":4,"finish":"maple","legs":"square","top":"square","apron":"plain","base":"open"},"asymcube":{"name":"The Mosaic","description":"Asymmetric compartments","dimensions":{"width":42,"depth":14,"height":42},"cols":3,"rows":3,"finish":"cherry","legs":"square","top":"square","apron":"plain","base":"open"}});
+const cubbyPresets = {
+  gridcube:{name:'The Grid',description:'Classic nine-cubby organizer',dimensions:{width:36,depth:14,height:36},cols:3,rows:3,finish:'oak'},
+  lowcube:{name:'The Console',description:'Low six-cubby console',dimensions:{width:48,depth:15,height:24},cols:3,rows:2,finish:'walnut'},
+  towercube:{name:'The Tower',description:'Tall eight-cubby bookcase',dimensions:{width:28,depth:14,height:60},cols:2,rows:4,finish:'maple'},
+  asymcube:{name:'The Mosaic',description:'Asymmetric compartments',dimensions:{width:42,depth:14,height:42},cols:3,rows:[2,3,4],finish:'cherry'},
+  quartet:{name:'The Quartet',description:'Compact four-cubby organizer',dimensions:{width:28,depth:13,height:28},cols:2,rows:2,finish:'ash'},
+  library:{name:'The Library',description:'Twelve cubbies in a wide grid',dimensions:{width:58,depth:14,height:44},cols:4,rows:3,finish:'oak'},
+  gallery:{name:'The Gallery',description:'Wide display shelves flanked by smaller cubbies',dimensions:{width:48,depth:14,height:36},cols:3,rows:[3,2,3],bayWeights:[1,2,1],finish:'walnut'},
+  folio:{name:'The Folio',description:'Tall open bay beside four smaller cubbies',dimensions:{width:36,depth:16,height:44},cols:2,rows:[1,4],bayWeights:[5,4],finish:'maple'}
+};
+const cubbyStyles = Object.keys(cubbyPresets);
+for (const [key, preset] of Object.entries(cubbyPresets)) {
+  styles[key] = {legs:'square',top:'square',apron:'plain',base:'open',...preset};
+}
+
 function cubbyDesign(style,finish,w,d,h) {
  const spec=styles[style], t=.75, b=.25, depth=d-b, parts=[],cuts=[];
  const add=(name,dimensions,boxes)=>{cuts.push({name,qty:boxes.length,dimensions});parts.push(...boxes.map(([x,y,z,w,d,h],index)=>({x,y,z,w,d,h,index,name,group:'cabinet'})));};
- const inner=h-2*t, clear=(w-(spec.cols+1)*t)/spec.cols;
+ const inner=h-2*t;
+ const clearWidth=w-(spec.cols+1)*t;
+ const weights=spec.bayWeights || Array(spec.cols).fill(1);
+ const totalWeight=weights.reduce((sum,weight)=>sum+weight,0);
+ const dividers=[];
+ let x=t;
  add('Cabinet side',[h,depth,t],[[0,b,0,t,depth,h],[w-t,b,0,t,depth,h]]);
  add('Top and bottom',[w-2*t,depth,t],[[t,b,0,w-2*t,depth,t],[t,b,h-t,w-2*t,depth,t]]);
- add('Vertical divider',[inner,depth,t],Array.from({length:spec.cols-1},(_,i)=>[t+(i+1)*clear+i*t,b,t,t,depth,inner]));
- for(let c=0;c<spec.cols;c++){
- const rows=style==='asymcube'?[2,3,4][c]:spec.rows, gap=(inner-(rows-1)*t)/rows;
- add('Bay '+(c+1)+' shelves',[clear,depth,t],Array.from({length:rows-1},(_,i)=>[t+c*(clear+t),b,t+(i+1)*gap+i*t,clear,depth,t]));
- }
+ const bays=weights.map((weight,index)=>{
+   let width=clearWidth*weight/totalWeight;
+   if(spec.bayWeights) {
+     // Use sixteenth-inch cuts and let the final bay take the remainder.
+     width=index===spec.cols-1 ? w-t-x : Math.round(width*16)/16;
+   }
+   const bay={x,width};
+   x+=width;
+   if(index<spec.cols-1) dividers.push([x,b,t,t,depth,inner]);
+   x+=t;
+   return bay;
+ });
+ add('Vertical divider',[inner,depth,t],dividers);
+ bays.forEach(({x,width},index)=>{
+   const rows=Array.isArray(spec.rows)?spec.rows[index]:spec.rows;
+   if(rows===1) return;
+   const gap=(inner-(rows-1)*t)/rows;
+   const shelves=Array.from({length:rows-1},(_,i)=>[x,b,t+(i+1)*gap+i*t,width,depth,t]);
+   add('Bay '+(index+1)+' shelves',[width,depth,t],shelves);
+ });
  add('Plywood back',[w,h,b],[[0,0,0,w,b,h]]);
  return {...spec,style,finish,w,d,h,t,l:0,inset:0,parts,cuts,base:'open',apron:'plain',cabinet:true,steps:['Cut the panels from 3/4 in cabinet plywood and the back from 1/4 in plywood. Dimensions are finished sizes; verify actual stock thickness and adjust before cutting.','Assemble the outer frame with suitable cabinet screws and glue or dowels. Check diagonals for square.','Fit full-height dividers and individual shelves using suitable cabinet joinery. Check shelf spans and anticipated loads; add reinforcement if required.','Attach the back panel securely to the frame and dividers. Sand and finish.','Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
 }
