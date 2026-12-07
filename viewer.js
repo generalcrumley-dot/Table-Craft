@@ -9,7 +9,7 @@ function tableMesh(model) {
   const faces = [];
   const ring = (points,z) => points.map(([x,y])=>[x-model.w/2,y-model.d/2,z-model.h/2]);
   function face(points,grain,seed) {
-    const [a,b,c] = points;
+    const [a,b,c] = points.length===8 ? [points[0],points[2],points[4]] : points;
     const [ux,uy,uz] = b.map((v,i)=>v-a[i]);
     const [vx,vy,vz] = c.map((v,i)=>v-a[i]);
     const normal = [uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];
@@ -47,7 +47,9 @@ function tableMesh(model) {
     }
     const bottom = ring(outline,z), top = ring(outline,z+h);
     const sections = [bottom,top];
-    if (group==='legs' && model.sculpted) {
+    if (group==='legs' && shapedLegs[model.legs]) {
+      sections.splice(0,2,...legSections(part,model).map(([height,points])=>ring(points,z+height)));
+    } else if (group==='legs' && model.sculpted) {
       const sculptedRings = legCurve(model.curveHeight).reverse().map(([height,setback])=>{
         const left = x<model.w/2?x+setback:x;
         const right = x<model.w/2?x+w:x+w-setback;
@@ -64,7 +66,7 @@ function tableMesh(model) {
       sections.splice(0,1,ring(foot,0),ring(outline,model.taperStart));
     }
     face([...sections[0]].reverse(),grain,seed);
-    face(top,grain,seed);
+    face(sections.at(-1),grain,seed);
     for (let j=1;j<sections.length;j++) {
       const lower=sections[j-1], upper=sections[j];
       for (const [i,point] of lower.entries()) {

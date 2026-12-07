@@ -172,8 +172,15 @@ function switchCategory(next) {
   const ranges=cubby?{width:[18,60,36],depth:[10,20,14],height:[18,72,36]}:desk?{width:[36,72,48],depth:[20,36,24],height:[28,32,30]}:dining?{width:[48,96,72],depth:[30,44,36],height:[28,32,30]}:{width:[14,30,20],depth:[14,30,20],height:[15,30,22]};
   for(const [key,[min,max,value]] of Object.entries(ranges)) { const input=form.elements[key]; input.min=min;input.max=max;input.value=value;shuffleFields[key]=Array.from({length:Math.floor((max-min)/2)+1},(_,i)=>min+i*2); }
   shuffleFields.style=allowed;
-  document.getElementById('details').closest('fieldset').hidden=cubby;
-  for(const key of Object.keys(variations)) {form.elements[key].disabled=cubby; if(cubby) delete shuffleFields[key]; else shuffleFields[key]=Object.keys(variations[key]);}
+  const legOptions = cubby ? cubbyLegs : variations.legs;
+  form.elements.legs.replaceChildren(...Object.entries(legOptions).map(([value,label])=>new Option(label,value)));
+  for(const key of Object.keys(variations)) {
+    const field=form.elements[key];
+    field.disabled=cubby && key!=='legs';
+    field.parentElement.hidden=field.disabled;
+    if(field.disabled) delete shuffleFields[key];
+    else shuffleFields[key]=Object.keys(key==='legs'?legOptions:variations[key]);
+  }
   const accessory=document.getElementById('desk-accessories'); accessory.hidden=!desk; accessory.disabled=!desk;
   form.elements.drawers.value='none'; form.elements.keyboard.value='no'; form.elements.rearShelf.value='cubby';
   const base=form.elements.base;

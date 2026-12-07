@@ -35,20 +35,28 @@ const cubbyPresets = {
 };
 const cubbyStyles = Object.keys(cubbyPresets);
 for (const [key, preset] of Object.entries(cubbyPresets)) {
-  styles[key] = {legs:'square',top:'square',apron:'plain',base:'open',...preset};
+  styles[key] = {legs:'none',top:'square',apron:'plain',base:'open',...preset};
 }
 
-function cubbyDesign(style,finish,w,d,h) {
+const shapedLegs = {
+  chamfered:{label:'Chamfered',note:'Chamfer the exposed section 1/8 in'},
+  octagonal:{label:'Octagonal',note:'Cut four equal facets on the exposed section'}
+};
+const cubbyLegs = {none:'No legs',square:'Square feet',chamfered:'Chamfered feet',octagonal:'Octagonal feet'};
+
+function cubbyDesign(style,finish,w,d,h,legs) {
  const spec=styles[style], t=.75, b=.25, depth=d-b, parts=[],cuts=[];
- const add=(name,dimensions,boxes)=>{cuts.push({name,qty:boxes.length,dimensions});parts.push(...boxes.map(([x,y,z,w,d,h],index)=>({x,y,z,w,d,h,index,name,group:'cabinet'})));};
- const inner=h-2*t;
+ const add=(name,dimensions,boxes)=>{cuts.push({name,qty:boxes.length,dimensions});parts.push(...boxes.map(([x,y,z,w,d,h],index)=>({x,y,z:z+footHeight,w,d,h,index,name,group:'cabinet'})));};
+ const footHeight=legs==='none'?0:4;
+ const cabinetHeight=h-footHeight;
+ const inner=cabinetHeight-2*t;
  const clearWidth=w-(spec.cols+1)*t;
  const weights=spec.bayWeights || Array(spec.cols).fill(1);
  const totalWeight=weights.reduce((sum,weight)=>sum+weight,0);
  const dividers=[];
  let x=t;
- add('Cabinet side',[h,depth,t],[[0,b,0,t,depth,h],[w-t,b,0,t,depth,h]]);
- add('Top and bottom',[w-2*t,depth,t],[[t,b,0,w-2*t,depth,t],[t,b,h-t,w-2*t,depth,t]]);
+ add('Cabinet side',[cabinetHeight,depth,t],[[0,b,0,t,depth,cabinetHeight],[w-t,b,0,t,depth,cabinetHeight]]);
+ add('Top and bottom',[w-2*t,depth,t],[[t,b,0,w-2*t,depth,t],[t,b,cabinetHeight-t,w-2*t,depth,t]]);
  const bays=weights.map((weight,index)=>{
    let width=clearWidth*weight/totalWeight;
    if(spec.bayWeights) {
@@ -69,19 +77,31 @@ function cubbyDesign(style,finish,w,d,h) {
    const shelves=Array.from({length:rows-1},(_,i)=>[x,b,t+(i+1)*gap+i*t,width,depth,t]);
    add('Bay '+(index+1)+' shelves',[width,depth,t],shelves);
  });
- add('Plywood back',[w,h,b],[[0,0,0,w,b,h]]);
- return {...spec,style,finish,w,d,h,t,l:0,inset:0,parts,cuts,base:'open',apron:'plain',cabinet:true,steps:['Cut the panels from 3/4 in cabinet plywood and the back from 1/4 in plywood. Dimensions are finished sizes; verify actual stock thickness and adjust before cutting.','Assemble the outer frame with suitable cabinet screws and glue or dowels. Check diagonals for square.','Fit full-height dividers and individual shelves using suitable cabinet joinery. Check shelf spans and anticipated loads; add reinforcement if required.','Attach the back panel securely to the frame and dividers. Sand and finish.','Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
+ add('Plywood back',[w,cabinetHeight,b],[[0,0,0,w,b,cabinetHeight]]);
+ const footSteps=[];
+ if(footHeight) {
+   const size=2.5, inset=1;
+   cuts.push({name:'Foot',qty:4,dimensions:[footHeight,size,size],note:shapedLegs[legs]?.note});
+   for (const x of [inset,w-inset-size]) {
+     for (const y of [inset,d-inset-size]) {
+       parts.push({x,y,z:0,w:size,d:size,h:footHeight,group:'legs'});
+     }
+   }
+   if(shapedLegs[legs]) footSteps.push(legShapingStep(legs,size,footHeight-1,0));
+   footSteps.push('Fit hardwood mounting blocks inside all four bottom corners, secured to the bottom and sides. Mount each foot below a block with load-rated furniture-leg hardware fastened through the bottom into the block.');
+ }
+ return {...spec,style,finish,legs,legShapeTop:footHeight-1,legShapeBottom:0,w,d,h,t,l:0,inset:0,parts,cuts,base:'open',apron:'plain',cabinet:true,steps:['Cut the panels from 3/4 in cabinet plywood and the back from 1/4 in plywood. Dimensions are finished sizes; verify actual stock thickness and adjust before cutting.','Assemble the outer frame with suitable cabinet screws and glue or dowels. Check diagonals for square.','Fit full-height dividers and individual shelves using suitable cabinet joinery. Check shelf spans and anticipated loads; add reinforcement if required.','Attach the back panel securely to the frame and dividers. Sand and finish.',...footSteps,'Anchor the unit to suitable wall framing with rated anti-tip hardware before use. Verify stability and load capacity; do not climb or sit on the unit.']};
 }
 const finishes = { oak:'Oak', walnut:'Walnut', maple:'Maple', cherry:'Cherry', ash:'Ash' };
 const variations = {
-  legs: {square:'Square', thick:'Block', tapered:'Tapered', sculpted:'Sculpted'},
+  legs: {square:'Square', thick:'Block', tapered:'Tapered', sculpted:'Sculpted',chamfered:shapedLegs.chamfered.label,octagonal:shapedLegs.octagonal.label},
   top: {square:'Straight edge', slab:'Thick slab', clipped:'Clipped corners', floating:'Floating reveal', roundedSlab:'Rounded slab', roundedFloating:'Rounded floating top', pebble:'Asymmetric pebble'},
   apron: {plain:'Plain', deep:'Deep', banded:'Banded', ribbed:'Ribbed', arched:'Arched'},
   base: {open:'Open', shelf:'Solid shelf', stretchers:'Low stretchers', slatted:'Slatted sides + shelf'}
 };
 
 function design({ style, finish, legs, top, apron, base, width:w, depth:d, height:h, drawers='none', keyboard=false, rearShelf='cubby' }) {
-  if(cubbyStyles.includes(style)) return cubbyDesign(style,finish,w,d,h);
+  if(cubbyStyles.includes(style)) return cubbyDesign(style,finish,w,d,h,Object.hasOwn(cubbyLegs,legs)?legs:'none');
   const spec = styles[style];
   const sculpted = legs==='sculpted', pebble = top==='pebble', tenons = style==='ishi' || diningStyles.includes(style) || deskStyles.includes(style);
   const desk = deskStyles.includes(style);
@@ -100,6 +120,8 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   const gapX = w-2*(inset+l), gapY = d-2*(inset+l);
   const legHeight = h-t-lift;
   const curveHeight = sculpted?legHeight-a-1:0;
+  const legShapeTop=legHeight-a-1;
+  const legShapeBottom=shelf || sideRails ? shelfTop : 0;
   const shelfY = inset+l-board, shelfDepth = gapY+2*board;
   const parts = [], cuts = [];
   const add = (name, dimensions, group, boxes, note='') => {
@@ -108,7 +130,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
   };
   add('Leg', [legHeight,l,l], 'legs', [inset,w-inset-l].flatMap(x =>
     [inset,d-inset-l].map(y => [x,y,0,l,l,legHeight])),
-    sculpted?'Sculpt two faces':taperStart?'1 in square foot; taper at 10 in':'');
+    sculpted?'Sculpt two faces':taperStart?'1 in square foot; taper at 10 in':shapedLegs[legs]?.note || '');
   add('Front / rear apron', [gapX,a,board], 'apronX', [inset,d-inset-board].map(y =>
     [inset+l,y,legHeight-a,gapX,board,a]),arch?'1 in arch rise':'');
   add('Side apron', [gapY,a,board], 'apronY', [inset,w-inset-board].map(x =>
@@ -239,6 +261,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
       .map(n=>Number(n.toFixed(2))).join(', '));
     steps.push(`Draw a full-size ${w} x ${d} in rectangle on template stock. With the origin at the lower left and depth measured upward, plot these (width, depth) coordinates in inches: ${coordinates.map(pair=>'('+pair+')').join(' ')}. Fair the dots with a flexible batten, cut and sand the template, then trace it onto the top. Rough-cut outside the line and flush-trim to the template in shallow passes.`);
   }
+  if (shapedLegs[legs]) steps.push(legShapingStep(legs,l,legShapeTop,legShapeBottom));
   if (taperStart) steps.push('Mark 10 in above the floor on each leg. On the two outward-facing sides, taper from that mark to leave a 1 x 1 in foot. Keep both inward-facing sides straight and mark the legs as mirrored pairs before cutting.');
   if (clip) steps.push('Mark 1.5 in from each corner along both edges of the top, then cut between those marks to make four 45-degree clips.');
   if (radius) steps.push(`Round the four tabletop corners to a ${radius} in radius. Mark the arc center that same distance in from both adjacent edges, then draw a quarter-circle tangent to the edges. Cut to the waste side and sand to the line.`);
@@ -256,7 +279,7 @@ function design({ style, finish, legs, top, apron, base, width:w, depth:d, heigh
     : `Center the top over the frame${pebble?' using the blank centerlines':` for a ${inset} in overhang`}. Attach it from below using tabletop fasteners. Choose hardware that allows seasonal movement for solid wood and verify screw length against the top thickness.`);
   steps.push(...accessories);
   steps.push('Ease exposed edges, sand and finish according to the product directions.');
-  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,arch,archSide,sculpted,pebble,tenons,curveHeight,lift,toe,taperStart,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
+  return { ...spec, style,finish,legs,top,apron,base,w,d,h,l,t,a,clip,radius,arch,archSide,sculpted,pebble,tenons,curveHeight,lift,toe,taperStart,legShapeTop,legShapeBottom,inset,board,rail,shelfTop,legHeight,parts,cuts,steps,shelf,
     description: finish===spec.finish && Object.keys(variations).every(key=>({legs,top,apron,base})[key]===spec[key])
       ?spec.description:[variations.legs[legs]+' legs',variations.top[top],variations.base[base]].join(' · ') };
 }
@@ -274,6 +297,28 @@ function legCurve(height) {
     const t = i/8, eased=t*t*(3-2*t);
     return [height*(1-(section+t)/4),start+(setbacks[section+1]-start)*eased];
   })).concat([[0,setbacks[4]]]);
+}
+
+function legChamfer(style,size) {
+  return style==='chamfered' ? .125 : Math.round(size*(1-Math.SQRT1_2)*16)/16;
+}
+
+function legShapingStep(style,size,top,bottom) {
+  return `Mark the exposed section from ${bottom} to ${top} in above the floor. Cut back all four corners by ${legChamfer(style,size)} in along each adjoining face. Blend the facets over the last 1/2 in at each transition to square stock. Keep the apron, rail and mounting faces square.`;
+}
+
+function legSections(part,model) {
+  const {x,y,w,d,h}=part;
+  const {legShapeTop:top,legShapeBottom:bottom}=model;
+  const c=legChamfer(model.legs,w);
+  const square=[[x,y],[x+w-c,y],[x+w,y],[x+w,y+d-c],[x+w,y+d],[x+c,y+d],[x,y+d],[x,y+c]];
+  // Each octagon corner maps to its nearest point along the square perimeter.
+  const clip=[[x+c,y],[x+w-c,y],[x+w,y+c],[x+w,y+d-c],[x+w-c,y+d],[x+c,y+d],[x,y+d-c],[x,y+c]];
+  const transition=Math.min(.5,(top-bottom)/3);
+  return [
+    ...(bottom>0 ? [[0,square],[bottom,square],[bottom+transition,clip]] : [[0,clip]]),
+    [top-transition,clip],[top,square],[h,square]
+  ];
 }
 
 function footprint(part, model) {
@@ -319,10 +364,23 @@ function drawing(model, view) {
   const piece = (px,py,pw,ph,fill,dash) => rect(x+px*scale,y+(py+(top?0:extra))*scale,pw*scale,ph*scale,fill,dash);
   const polygon = (points,fill) => items.push({type:'polygon', points:points.map(([px,py])=>[x+px*scale,y+(py+(top?0:extra))*scale]),fill});
   label(12,17,view.toUpperCase(),false);
+  function drawLegFacets(position,width) {
+    const c=legChamfer(model.legs,width);
+    const top=model.legShapeTop, bottom=model.legShapeBottom;
+    const transition=Math.min(.5,(top-bottom)/3);
+    for(const offset of [c,width-c]) {
+      const px=x+(position+offset)*scale;
+      line(px,y+(h-top+transition+extra)*scale,px,y+(h-(bottom?bottom+transition:0)+extra)*scale);
+    }
+  }
   if(model.cabinet) {
     const visible=model.parts.filter(p=>p.name!=='Plywood back');
     if(top) piece(0,0,w,d,'#dce7dc');
-    else for(const p of visible) piece(side?p.y:p.x,h-p.z-p.h,side?p.d:p.w,p.h);
+    else for(const p of visible) {
+      const position=side?p.y:p.x;
+      piece(position,h-p.z-p.h,side?p.d:p.w,p.h);
+      if(p.group==='legs' && shapedLegs[model.legs]) drawLegFacets(position,p.w);
+    }
   } else if (top) {
     polygon(footprint(model.parts.find(part=>part.group==='top'),model),'#f9fbf7');
     piece(inset,inset,w-2*inset,d-2*inset,'none',true);
@@ -338,7 +396,10 @@ function drawing(model, view) {
         polygon([[edge,t+model.lift],...curve,[inner,h],[inner,t+model.lift]],'#dce7dc');
       } else if (model.taperStart) polygon([[px,t+model.lift],[px+l,t+model.lift],[px+l,h-model.taperStart],
         [foot+model.toe,h],[foot,h],[px,h-model.taperStart]],'#dce7dc');
-      else piece(px,t+model.lift,l,model.legHeight);
+      else {
+        piece(px,t+model.lift,l,model.legHeight);
+        if(shapedLegs[model.legs]) drawLegFacets(px,l);
+      }
       if (model.lift) piece(px,t,l,model.lift);
     }
     const near = model.parts.filter(part => {
@@ -496,6 +557,7 @@ function blueprintPdf(model) {
   doc.text('Hardware and supplies', left,y+9);
   type(11);
   const materials = model.cabinet?['cabinet screws or dowels','wood glue','rated anti-tip hardware','sandpaper','finish']:[model.tenons?'straight router bit and wood glue':'pocket-hole screws matched to the jig and stock', model.lift?'slotted tabletop brackets and spacer screws':'tabletop fasteners with their specified screws', 'sandpaper', 'finish'];
+  if (model.cabinet && model.legs!=='none') materials.push('hardwood mounting blocks and load-rated furniture-leg hardware');
   if (model.parts.some(p=>p.group==='accessory')) materials.push('compatible drawer or keyboard slides, mounting screws and drawer pulls as applicable');
   if (model.tenons && model.base!=='open') materials.push('pocket-hole screws for the lower frame');
   if (model.shelf || model.base==='slatted' || ['banded','ribbed'].includes(model.apron)) materials.push('wood glue');
