@@ -153,16 +153,6 @@ form.addEventListener('submit',event => {
   if ((event.submitter || document.activeElement)?.id === 'blueprint') showPlan();
   else status.textContent='Table picture generated.';
 });
-document.querySelector('#picture').addEventListener('click',()=> {
-  if (!form.reportValidity()) return;
-  const name = `tablecraft-${current.style}-${current.finish}.png`;
-  viewer.draw();
-  if (!native) {
-    saveLink(name,canvas.toDataURL('image/png'));
-    return;
-  }
-  canvas.toBlob(blob=>{ if (blob) download(name,'image/png',blob); },'image/png');
-});
 document.querySelector('#save').addEventListener('click',()=>{
   if (!planned) return;
   const {style,w,d,h} = planned;
