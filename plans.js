@@ -483,8 +483,8 @@ function drawing(model, view) {
   const top = view === 'Top', side = view === 'Side';
   const extra=Math.max(0,...model.parts.map(p=>p.z+p.h-h));
   const width = side ? d : w, height = top ? d : h+extra;
-  const scale = Math.min(128 / width, 100 / height);
-  const x = (190-width*scale)/2, y = 31 + (100-height*scale)/2;
+  const scale = Math.min(112 / width, 88 / height);
+  const x = (174-width*scale)/2, y = 28 + (88-height*scale)/2;
   const items = [];
   const rect = (x,y,w,h,fill = '#dce7dc', dash = false) =>
     items.push({ type:'rect', x,y,w,h,fill,dash });
@@ -561,24 +561,30 @@ function drawing(model, view) {
   line(right+2,bottom,vertical+3,bottom);
   line(vertical,y,vertical,bottom);
   label(vertical+3,(y+bottom)/2+3,`${inchFraction(height)} in`,false);
+  for (const [px,py] of [[x,horizontal],[right,horizontal],[vertical,y],[vertical,bottom]]) line(px-2,py+2,px+2,py-2);
+  label(12,151,top?'PLAN / WIDTH x DEPTH':side?'RIGHT ELEVATION':'FRONT ELEVATION',false);
   return items;
 }
 
 function svgDrawing(items, view) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('viewBox','0 0 200 158');
+  svg.setAttribute('viewBox','0 0 220 160');
+  svg.style.gridColumn='1 / -1';
+  svg.style.maxWidth='620px';
+  svg.style.justifySelf='center';
+  svg.style.background='#fff';
   svg.setAttribute('role','img');
   svg.setAttribute('aria-label',`${view} view with dimensions in inches`);
   for (const item of items) {
     const {type,x,y,w,h,x2,y2,fill,dash,text,center} = item;
     const node = document.createElementNS(svg.namespaceURI, type === 'label' ? 'text' : type);
     const attrs = type === 'polygon'
-      ? {points:item.points.map(point=>point.join(',')).join(' '),fill,stroke:'#435b4c','stroke-width':.8}
+      ? {points:item.points.map(point=>point.join(',')).join(' '),fill,stroke:'#202020','stroke-width':.8}
       : type === 'rect'
-      ? {x,y,width:w,height:h,fill,stroke:'#435b4c','stroke-width':.8}
+      ? {x,y,width:w,height:h,fill,stroke:'#202020','stroke-width':.8}
       : type === 'line'
-        ? {x1:x,y1:y,x2,y2,stroke:'#657a68','stroke-width':.7}
-        : {x,y,fill:'#304739','font-size':8,'text-anchor':center?'middle':'start'};
+        ? {x1:x,y1:y,x2,y2,stroke:'#333333','stroke-width':.7}
+        : {x,y,fill:'#111111','font-size':8.5,'font-weight':600,'text-anchor':center?'middle':'start'};
     if (dash) attrs['stroke-dasharray'] = '2 2';
     for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
     if (type === 'label') node.textContent = text;
@@ -637,7 +643,7 @@ function blueprintPdf(model) {
   function type(size, bold = false) {
     doc.setFont('helvetica',bold?'bold':'normal');
     doc.setFontSize(size);
-    doc.setTextColor('#304337');
+    doc.setTextColor('#111111');
   }
   function header(subtitle) {
     type(10,true);
@@ -646,17 +652,18 @@ function blueprintPdf(model) {
     doc.text(model.name,left,82);
     type(11);
     doc.text(`${inchFraction(model.w)} W x ${inchFraction(model.d)} D x ${inchFraction(model.h)} H in  |  ${finishes[model.finish]} finish`,left,104);
-    doc.setDrawColor('#c8d2c6');
+    doc.setDrawColor('#aaaaaa');
     doc.line(left,117,right,117);
   }
-  header('DIMENSIONS & CUT LIST');
+  header('DIMENSIONED DRAWINGS');
   ['Front','Side','Top'].forEach((view,index) => {
-    const scale = .88, ox = left+index*178, oy = 129;
-    doc.setFillColor('#eef2ec');
-    doc.roundedRect(ox,oy,174,141,5,5,'F');
+    if(index) { doc.addPage(); header('DIMENSIONED DRAWINGS'); }
+    const scale = 2.4, ox = left, oy = 150;
+    doc.setFillColor('#ffffff');
+    doc.rect(ox,oy,528,384,'F');
     for (const item of drawing(model,view)) {
       const x = ox+item.x*scale, y = oy+item.y*scale;
-      doc.setDrawColor('#435b4c');
+      doc.setDrawColor('#222222');
       doc.setLineWidth(.6);
       doc.setLineDashPattern(item.dash?[1.6,1.6]:[],0);
       if (item.type === 'polygon') {
@@ -667,40 +674,45 @@ function blueprintPdf(model) {
           px=nx; py=ny;
           return delta;
         });
-        doc.setFillColor(item.fill);
+        doc.setFillColor('#f4f4f4');
         doc.lines(lines,ox+startX*scale,oy+startY*scale,[1,1],'FD',true);
       } else if (item.type === 'rect') {
-        if (item.fill !== 'none') doc.setFillColor(item.fill);
+        if (item.fill !== 'none') doc.setFillColor('#f4f4f4');
         doc.rect(x,y,item.w*scale,item.h*scale,item.fill==='none'?'S':'FD');
       } else if (item.type === 'line') doc.line(x,y,ox+item.x2*scale,oy+item.y2*scale);
       else {
-        type(7.5,!item.center);
+        type(14,!item.center);
         doc.text(item.text,x,y,{align:item.center?'center':'left'});
       }
     }
+    doc.setLineDashPattern([],0);
+    type(11);
+    doc.text('Dashed lines = hidden parts. All dimensions in inches. Do not scale drawing.',left,560);
+    doc.text('Check finished sizes against the cut list before cutting.',left,578);
   });
-  doc.setLineDashPattern([],0);
+  doc.addPage();
+  header('CUT LIST');
   type(10);
-  doc.text('Dashed lines show hidden parts. Measurements are rounded to the nearest 1/32 in.',left,290);
+  doc.text('Finished sizes, rounded to the nearest 1/32 in.',left,145);
   type(17,true);
-  doc.text('Cut list',left,327);
+  doc.text('Cut list',left,173);
   type(10,true);
-  doc.text('PART',left,353);
-  doc.text('QTY',260,353);
-  doc.text('FINISHED DIMENSIONS (IN)',324,353);
-  let y = 374;
-  for (const cut of model.cuts) {
-    if(y>700){doc.addPage();header('CUT LIST CONTINUED');y=146;}
+  doc.text('PART',left,199);
+  doc.text('QTY',260,199);
+  doc.text('FINISHED DIMENSIONS (IN)',324,199);
+  let y = 220;
+  for (const [index,cut] of model.cuts.entries()) {
+    if(y>680){doc.addPage();header('CUT LIST CONTINUED');type(10,true);doc.text('PART',left,145);doc.text('QTY',260,145);doc.text('FINISHED DIMENSIONS (IN)',324,145);y=168;}
     doc.setDrawColor('#c8d2c6');
     doc.line(left,y-13,right,y-13);
     type(11);
-    doc.text(cut.name,left,y);
+    doc.text(doc.splitTextToSize(`${index+1}. ${cut.name}`,205),left,y);
     doc.text(String(cut.qty),260,y);
     doc.text(cut.dimensions.map(inchFraction).join(' x '),324,y);
     type(8);
     const noteLines=cut.note?doc.splitTextToSize(cut.note.replace('×','x'),119):[];
     if (noteLines.length) doc.text(noteLines,453,y);
-    y+=Math.max(23,noteLines.length*10+10);
+    y+=Math.max(32,noteLines.length*10+14);
   }
   type(10);
   doc.text(doc.splitTextToSize('Orient apron and rail dimensions as length x height x thickness. Dimensions are finished sizes. For parts that fit between other pieces, verify the fit against the assembled frame before cutting. The tabletop is listed as width x depth x thickness.',532),left,y+10);
@@ -721,8 +733,8 @@ function blueprintPdf(model) {
   y=146;
   for (const [index,step] of model.steps.entries()) {
     type(11);
-    const lines = doc.splitTextToSize(step,500);
-    if (y+lines.length*13>724) {
+    const lines = doc.splitTextToSize(step,490);
+    if (y+lines.length*16>724) {
       doc.addPage();
       header('ASSEMBLY CONTINUED');
       y=146;
@@ -731,7 +743,7 @@ function blueprintPdf(model) {
     doc.text(String(index+1).padStart(2,'0'),left,y);
     type(11);
     doc.text(lines,left+28,y);
-    y += lines.length*13+17;
+    y += lines.length*16+22;
   }
   const pages = doc.getNumberOfPages();
   for (let page=1;page<=pages;page++) {
