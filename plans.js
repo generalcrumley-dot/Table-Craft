@@ -637,6 +637,59 @@ function blueprintSupplies(model) {
   return items;
 }
 
+
+function assemblyIllustrations(model) {
+  const stages=[];
+  const add=(title,caption,select,explode)=> {
+    const parts=model.parts.filter(select);
+    if(parts.length) stages.push({title,caption,items:assemblyPicture(model,parts,explode)});
+  };
+  const main=p=>!p.hutch && !['accessory','rearShelf'].includes(p.group);
+  if(model.cabinet) {
+    add('1. Outer cabinet','Fit the sides around the top and bottom; check square.',p=>['Cabinet side','Top and bottom'].includes(p.name),p=>[p.x<model.w/2?-2:2,0,0]);
+    add('2. Dividers and shelves','Fit the internal panels at the heights in the written instructions.',p=>p.name!=='Plywood back'&&p.group!=='legs');
+    add('3. Back and feet','Fit the back and any feet; anchor to suitable wall framing.',()=>true,p=>p.name==='Plywood back'?[0,-4,0]:p.group==='legs'?[0,0,-2]:[0,0,0]);
+  } else {
+    add('1. End frames','Pair the legs with the side aprons; keep their top edges flush.',p=>main(p)&&['legs','apronY','railY','slats'].includes(p.group),p=>[p.x<model.w/2?-2:2,0,0]);
+    add('2. Connect the frame','Fit front and rear aprons between the end frames. Check diagonals.',p=>main(p)&&['legs','apronY','apronX','railY','slats'].includes(p.group),p=>p.group==='apronX'?[0,p.y<model.d/2?-3:3,0]:[0,0,0]);
+    add('3. Lower frame and trim','Fit any lower rails, shelf and decorative trim before attaching the top.',p=>main(p)&&p.group!=='top'&&!/spacer/i.test(p.name||''));
+    add('4. Attach tabletop','Center the top and use the specified movement-compatible fasteners.',main,p=>p.group==='top'?[0,0,Math.max(3,model.h*.18)]:[0,0,0]);
+    add('5. Desk accessories','Fit the selected drawers, tray or rear shelving using the written instructions.',()=>true,p=>p.hutch||p.group==='rearShelf'?[0,0,3]:p.group==='accessory'?[0,3,-2]:[0,0,0]);
+    if(!model.parts.some(p=>!main(p))) stages.pop();
+  }
+  return stages;
+}
+function assemblyPicture(model,parts,explode=()=>[0,0,0]) {
+  const project=([x,y,z])=>[x-.55*y,.32*x+.32*y-z];
+  const shapes=[];
+  for(const p of parts.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y)||a.z-b.z)) {
+    const [dx,dy,dz]=explode(p);
+    const base=footprint(p,model);
+    const at=(point,z)=>project([point[0]+dx,point[1]+dy,z+dz]);
+    const lo=base.map(q=>at(q,p.z)),hi=base.map(q=>at(q,p.z+p.h));
+    for(let i=0;i<base.length;i++) {
+      const j=(i+1)%base.length;
+      shapes.push({type:'polygon',points:[lo[i],lo[j],hi[j],hi[i]],fill:'#e5e5e5'});
+    }
+    shapes.push({type:'polygon',points:hi,fill:'#fafafa'});
+    if(dx||dy||dz) {
+      const q=[p.x+p.w/2,p.y+p.d/2,p.z+p.h/2];
+      const a=project(q),b=project([q[0]+dx,q[1]+dy,q[2]+dz]);
+      shapes.push({type:'line',x:a[0],y:a[1],x2:b[0],y2:b[1],dash:true});
+    }
+  }
+  const points=shapes.flatMap(o=>o.points||[[o.x,o.y],[o.x2,o.y2]]);
+  const minX=Math.min(...points.map(p=>p[0])),maxX=Math.max(...points.map(p=>p[0]));
+  const minY=Math.min(...points.map(p=>p[1])),maxY=Math.max(...points.map(p=>p[1]));
+  const scale=Math.min(190/Math.max(1,maxX-minX),125/Math.max(1,maxY-minY));
+  const map=([x,y])=>[110+(x-(minX+maxX)/2)*scale,75+(y-(minY+maxY)/2)*scale];
+  return shapes.map(o=>{
+    if(o.points)return {...o,points:o.points.map(map)};
+    const [x,y]=map([o.x,o.y]),[x2,y2]=map([o.x2,o.y2]);
+    return {...o,x,y,x2,y2};
+  });
+}
+
 function blueprintPdf(model) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit:'pt', format:'letter', compress:true });
@@ -746,6 +799,23 @@ function blueprintPdf(model) {
     type(11);
     doc.text(lines,left+28,y);
     y += lines.length*16+22;
+  }
+  for(const stage of assemblyIllustrations(model)) {
+    doc.addPage();header('ILLUSTRATED ASSEMBLY');
+    type(19,true);doc.text(stage.title,left,150);
+    type(11);doc.text(doc.splitTextToSize(stage.caption,532),left,175);
+    for(const item of stage.items) {
+      const scale=2.4, ox=left,oy=210;
+      doc.setDrawColor('#333333');doc.setLineWidth(.65);
+      doc.setLineDashPattern(item.dash?[3,3]:[],0);
+      if(item.type==='polygon') {
+        const [first,...rest]=item.points;let prev=first;
+        const lines=rest.map(next=>{const delta=[(next[0]-prev[0])*scale,(next[1]-prev[1])*scale];prev=next;return delta;});
+        doc.setFillColor(item.fill);doc.lines(lines,ox+first[0]*scale,oy+first[1]*scale,[1,1],'FD',true);
+      } else doc.line(ox+item.x*scale,oy+item.y*scale,ox+item.x2*scale,oy+item.y2*scale);
+    }
+    doc.setLineDashPattern([],0);type(10);
+    doc.text(doc.splitTextToSize('Schematic placement guide. Dashed lines indicate displaced parts. Shaped legs, curved edges and hardware may be simplified. Follow the written assembly instructions and cut list for machining.',532),left,620);
   }
   const pages = doc.getNumberOfPages();
   for (let page=1;page<=pages;page++) {
