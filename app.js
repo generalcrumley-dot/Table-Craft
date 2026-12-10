@@ -50,6 +50,21 @@ function showPlan() {
       return li;
     }));
   }
+  const oldIllustrations=document.querySelector('#assembly-illustrations');
+  if(oldIllustrations) oldIllustrations.remove();
+  const illustrated=document.createElement('section');
+  illustrated.id='assembly-illustrations';
+  const heading=document.createElement('h2');heading.textContent='Illustrated assembly';illustrated.append(heading);
+  for(const stage of assemblyIllustrations(current)) {
+    const figure=document.createElement('figure');figure.style.margin='20px 0';
+    const title=document.createElement('h3');title.textContent=stage.title;
+    const caption=document.createElement('figcaption');caption.textContent=stage.caption;
+    const svg=svgDrawing(stage.items,stage.title);svg.style.width='100%';svg.style.height='auto';
+    figure.append(title,svg,caption);illustrated.append(figure);
+  }
+  const note=document.createElement('p');note.textContent='Dashed lines indicate displaced parts. These are schematic placement guides; follow the written instructions for machining and hardware.';
+  illustrated.append(note);
+  document.querySelector('#steps').after(illustrated);
   plan.hidden = false;
   plan.focus({preventScroll:true});
   plan.scrollIntoView({behavior:'smooth',block:'start'});
